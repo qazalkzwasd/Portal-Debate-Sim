@@ -1,0 +1,863 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\newcommand{\vx}{\mathbf{x}}
+\newcommand{\vg}{\mathbf{g}}
+\title{Gravity Through a Zero-Length Portal\\[4pt]\large The physics behind the Portal Gravity Sim}
+\date{}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We model a pair of flat, zero-thickness portal mouths joined by a tunnel of zero length, placed in a uniform gravitational field, in the weak-field, slow-motion limit of general relativity. Nothing is prescribed at the portal except that space is continuous through it. From that alone, the gravitational field is fixed up to one conserved quantity, the flux $Q$ threading the tunnel, which sets the potential jump $C$ around any loop through the portal. We derive the relation $C = C_{\rm ext} + \kappa Q$, show that a loop through the portal changes a body's kinetic energy by $mC$ per lap while total energy is conserved, and show that the traffic of massive bodies drives $C$ away from zero in a self-reinforcing way. The familiar claim that a body falling through stacked portals stays bound holds only for a single tuned state: a balanced portal ($C = 0$) carrying test masses.
+\end{abstract}
+
+\section{Setup and assumptions}
+\begin{enumerate}
+  \item Space is continuous, including through the portal.
+  \item Each mouth is a flat disc of radius $R$ with zero thickness. It has no back side in ordinary space: the tunnel's body lies entirely in an extra dimension, and its shape there has no physical effect.
+  \item The faces are glued crosswise: A's front face to B's back face, and A's back face to B's front face (Fig.~\ref{fig:glue}).
+  \item A uniform background field $g_0$ points downward, produced by a ground plane at $y = y_{\rm g}$.
+  \item The rims are rings of string-like exotic matter with tension $T = \mu c^2$, which produce no field of their own ($\mu - T/c^2 = 0$).
+  \item Gravity is weak and motion slow: $|\Phi|/c^2 \ll 1$ and $v/c \ll 1$.
+\end{enumerate}
+In the sim, $G = 1$, $g_0 = 0.45$, $R = 1.35$, and in the vertical loop the mouths sit at $y = \pm 2.5$ ($\Delta h = 5$).
+
+\begin{figure}[h]\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \draw[line width=2pt,blue!60] (-2,2.06) -- (2,2.06); \draw[line width=2pt,magenta!70] (-2,1.94) -- (2,1.94);
+  \fill[cyan!70!blue] (-2,2) circle (3pt) (2,2) circle (3pt); \node[left,cyan!60!blue] at (-2.2,2) {\textbf{A}};
+  \draw[line width=2pt,magenta!70] (-2,-1.94) -- (2,-1.94); \draw[line width=2pt,blue!60] (-2,-2.06) -- (2,-2.06);
+  \fill[orange] (-2,-2) circle (3pt) (2,-2) circle (3pt); \node[left,orange] at (-2.2,-2) {\textbf{B}};
+  \draw[-{Stealth[length=6pt]},green!50!black,thick,dashed] (0,0.2) -- (0,-1.8) node[midway,right,font=\small] {falls into B's top face\dots};
+  \draw[-{Stealth[length=6pt]},green!50!black,thick,dashed] (0,1.8) -- (0,0.4) node[midway,right,font=\small] {\dots and continues out of A's bottom face};
+  \draw[line width=2pt,magenta!70] (3.2,-1.2) -- (3.7,-1.2) node[right,black,font=\small] {A's bottom face $=$ B's top face};
+  \draw[line width=2pt,blue!60] (3.2,-1.7) -- (3.7,-1.7) node[right,black,font=\small] {A's top face $=$ B's bottom face};
+\end{tikzpicture}
+\caption{Side view of the vertical loop. Each face is glued to the opposite face of the other mouth.}\label{fig:glue}
+\end{figure}
+
+\section{Weak-field equations}
+In the weak-field, slow-motion limit the metric is determined by the Newtonian potential $\Phi$,
+\begin{equation}
+  ds^2 = -\Big(1 + \frac{2\Phi}{c^2}\Big)c^2\,dt^2 + \Big(1 - \frac{2\Phi}{c^2}\Big)\,d\vx^2 ,
+\end{equation}
+and Einstein's equations reduce to
+\begin{equation}
+  \nabla^2 \Phi = 4\pi G \rho, \qquad \vg = -\nabla\Phi, \qquad m\ddot{\vx} = m\vg .
+\end{equation}
+Proper time runs at rate $d\tau/dt = 1 + \Phi/c^2$, so $\Phi$ also sets clock rates.
+
+\section{Seam conditions}
+Let $\vx$ lie on a face of A and $\vx'$ be the point of B glued to it. Continuity of space means Poisson's equation holds across the seam in the glued chart. With no matter on the seam, the Israel junction conditions reduce to continuity of the potential's normal derivative, and the potential itself may differ by a constant:
+\begin{equation}\label{eq:seam}
+  \Phi(\vx) - \Phi(\vx') = C, \qquad \partial_n\Phi(\vx) = \partial_n\Phi(\vx').
+\end{equation}
+The constant $C$ is allowed because a loop through the portal cannot be shrunk to a point: $\Phi$ need only be single-valued up to a constant on going once around. Physically, a nonzero $C$ means the two faces' clocks run at rates differing by $1 + C/c^2$, so the glued metrics still match.
+
+\paragraph{Crossing is smooth.} A jump in $\partial_n\Phi$ would mean a surface mass density $\sigma_s = [\partial_n\Phi]/4\pi G$ on the seam. With $[\partial_n\Phi] = 0$ there is nothing on the seam to exert an impulse, so a body's path continues straight through it. In the mouths' frames its velocity carries over unchanged. This is a consequence of \eqref{eq:seam}, not an extra rule, and the straight pass-through experiment tests it.
+
+\section{Solution by boundary elements}
+Write the potential as the ground field, the bodies, and layers on the discs:
+\begin{equation}
+  \Phi(\vx) = g_0(y - y_{\rm g}) - \sum_i \frac{G m_i}{|\vx - \vx_i|} + \sum_{j}\big[\sigma_j S_j(\vx) + \mu_j D_j(\vx)\big],
+\end{equation}
+where disc A is cut into panels $j$, $S_j$ and $D_j$ are the exact single- and double-layer potentials of a uniform flat panel, and B carries $\sigma^B = -\sigma^A$, $\mu^B = -\mu^A$. Imposing both conditions \eqref{eq:seam} at every panel, together with Gauss's law \eqref{eq:gauss}, gives one linear system for all $\sigma_j$, $\mu_j$ and $C$.
+
+\section{Flux through the tunnel}
+Gauss's law on a small closed surface $\Sigma_A$ around mouth A gives its apparent mass:
+\begin{equation}\label{eq:gauss}
+  Q = -\frac{1}{4\pi G}\oint_{\Sigma_A} \vg\cdot d\mathbf{A} .
+\end{equation}
+Mouth B has apparent mass $-Q$. $Q$ is conserved in vacuum and changes only when mass crosses. A body's own field lines stay threaded through the tunnel after it passes, so
+\begin{equation}
+  \Delta Q = +m \ \text{(body enters A)}, \qquad \Delta Q = -m \ \text{(body enters B)} .
+\end{equation}
+
+\section{The potential jump}
+The problem is linear, so its solution splits into a part driven by the external field with $Q = 0$, and $Q$ times a solution carrying unit flux. Hence
+\begin{equation}
+  C = C_{\rm ext} + \kappa Q, \qquad \kappa < 0,
+\end{equation}
+where $\kappa$ depends only on the mouths' geometry. For the vertical loop, the uniform field $\Phi = g_0 y$ already satisfies the slope condition (both mouths are horizontal), with jump $C_{\rm ext} = g_0\Delta h$ and no layers at all. This is the \emph{neutral} portal: the outside field is completely undisturbed. The \emph{balanced} portal instead has
+\begin{equation}
+  Q_{\rm bal} = -\frac{C_{\rm ext}}{\kappa}, \qquad C = 0 .
+\end{equation}
+For the sim's vertical loop, $C_{\rm ext} = 2.25$ and $\kappa \approx -1.96$, giving $Q_{\rm bal} \approx 1.15$. Figure~\ref{fig:fields} shows both solutions as computed by the sim's solver. In the balanced case the top mouth attracts from both faces and the bottom mouth repels, with null points at $y \approx \pm 1.40$.
+
+\begin{figure}[h]\centering
+\begin{minipage}{0.47\linewidth}\centering
+\begin{tikzpicture}[x=0.42cm,y=0.42cm]
+\fill[black!92] (-4.05,-4.3) rectangle (4.05,4.3);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.825,4.240) -- (-3.825,3.860);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.375,4.240) -- (-3.375,3.860);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.925,4.240) -- (-2.925,3.860);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.475,4.240) -- (-2.475,3.860);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.025,4.240) -- (-2.025,3.860);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-1.575,4.240) -- (-1.575,3.860);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-1.125,4.240) -- (-1.125,3.860);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-0.675,4.240) -- (-0.675,3.860);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-0.225,4.240) -- (-0.225,3.860);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (0.225,4.240) -- (0.225,3.860);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (0.675,4.240) -- (0.675,3.860);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (1.125,4.240) -- (1.125,3.860);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (1.575,4.240) -- (1.575,3.860);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.025,4.240) -- (2.025,3.860);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.475,4.240) -- (2.475,3.860);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.925,4.240) -- (2.925,3.860);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.375,4.240) -- (3.375,3.860);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.825,4.240) -- (3.825,3.860);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.825,3.790) -- (-3.825,3.410);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.375,3.790) -- (-3.375,3.410);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.925,3.790) -- (-2.925,3.410);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.475,3.790) -- (-2.475,3.410);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.025,3.790) -- (-2.025,3.410);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-1.575,3.790) -- (-1.575,3.410);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-1.125,3.790) -- (-1.125,3.410);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-0.675,3.790) -- (-0.675,3.410);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-0.225,3.790) -- (-0.225,3.410);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (0.225,3.790) -- (0.225,3.410);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (0.675,3.790) -- (0.675,3.410);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (1.125,3.790) -- (1.125,3.410);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (1.575,3.790) -- (1.575,3.410);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.025,3.790) -- (2.025,3.410);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.475,3.790) -- (2.475,3.410);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.925,3.790) -- (2.925,3.410);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.375,3.790) -- (3.375,3.410);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.825,3.790) -- (3.825,3.410);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.825,3.340) -- (-3.825,2.960);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.375,3.340) -- (-3.375,2.960);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.925,3.340) -- (-2.925,2.960);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.475,3.340) -- (-2.475,2.960);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.025,3.340) -- (-2.025,2.960);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-1.575,3.340) -- (-1.575,2.960);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-1.125,3.340) -- (-1.125,2.960);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-0.675,3.340) -- (-0.675,2.960);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-0.225,3.340) -- (-0.225,2.960);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (0.225,3.340) -- (0.225,2.960);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (0.675,3.340) -- (0.675,2.960);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (1.125,3.340) -- (1.125,2.960);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (1.575,3.340) -- (1.575,2.960);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.025,3.340) -- (2.025,2.960);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.475,3.340) -- (2.475,2.960);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.925,3.340) -- (2.925,2.960);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.375,3.340) -- (3.375,2.960);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.825,3.340) -- (3.825,2.960);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.825,2.890) -- (-3.825,2.510);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.375,2.890) -- (-3.375,2.510);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.925,2.890) -- (-2.925,2.510);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.475,2.890) -- (-2.475,2.510);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.025,2.890) -- (-2.025,2.510);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-1.575,2.890) -- (-1.575,2.510);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-1.125,2.890) -- (-1.125,2.510);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-0.675,2.890) -- (-0.675,2.510);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-0.225,2.890) -- (-0.225,2.510);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (0.225,2.890) -- (0.225,2.510);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (0.675,2.890) -- (0.675,2.510);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (1.125,2.890) -- (1.125,2.510);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (1.575,2.890) -- (1.575,2.510);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.025,2.890) -- (2.025,2.510);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.475,2.890) -- (2.475,2.510);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.925,2.890) -- (2.925,2.510);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.375,2.890) -- (3.375,2.510);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.825,2.890) -- (3.825,2.510);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.825,2.440) -- (-3.825,2.060);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.375,2.440) -- (-3.375,2.060);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.925,2.440) -- (-2.925,2.060);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.475,2.440) -- (-2.475,2.060);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.025,2.440) -- (-2.025,2.060);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-1.575,2.440) -- (-1.575,2.060);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-1.125,2.440) -- (-1.125,2.060);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-0.675,2.440) -- (-0.675,2.060);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-0.225,2.440) -- (-0.225,2.060);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (0.225,2.440) -- (0.225,2.060);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (0.675,2.440) -- (0.675,2.060);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (1.125,2.440) -- (1.125,2.060);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (1.575,2.440) -- (1.575,2.060);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.025,2.440) -- (2.025,2.060);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.475,2.440) -- (2.475,2.060);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.925,2.440) -- (2.925,2.060);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.375,2.440) -- (3.375,2.060);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.825,2.440) -- (3.825,2.060);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.825,1.990) -- (-3.825,1.610);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.375,1.990) -- (-3.375,1.610);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.925,1.990) -- (-2.925,1.610);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.475,1.990) -- (-2.475,1.610);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.025,1.990) -- (-2.025,1.610);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-1.575,1.990) -- (-1.575,1.610);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-1.125,1.990) -- (-1.125,1.610);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-0.675,1.990) -- (-0.675,1.610);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-0.225,1.990) -- (-0.225,1.610);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (0.225,1.990) -- (0.225,1.610);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (0.675,1.990) -- (0.675,1.610);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (1.125,1.990) -- (1.125,1.610);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (1.575,1.990) -- (1.575,1.610);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.025,1.990) -- (2.025,1.610);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.475,1.990) -- (2.475,1.610);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.925,1.990) -- (2.925,1.610);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.375,1.990) -- (3.375,1.610);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.825,1.990) -- (3.825,1.610);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.825,1.540) -- (-3.825,1.160);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.375,1.540) -- (-3.375,1.160);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.925,1.540) -- (-2.925,1.160);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.475,1.540) -- (-2.475,1.160);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.025,1.540) -- (-2.025,1.160);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-1.575,1.540) -- (-1.575,1.160);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-1.125,1.540) -- (-1.125,1.160);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-0.675,1.540) -- (-0.675,1.160);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-0.225,1.540) -- (-0.225,1.160);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (0.225,1.540) -- (0.225,1.160);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (0.675,1.540) -- (0.675,1.160);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (1.125,1.540) -- (1.125,1.160);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (1.575,1.540) -- (1.575,1.160);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.025,1.540) -- (2.025,1.160);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.475,1.540) -- (2.475,1.160);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.925,1.540) -- (2.925,1.160);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.375,1.540) -- (3.375,1.160);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.825,1.540) -- (3.825,1.160);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.825,1.090) -- (-3.825,0.710);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.375,1.090) -- (-3.375,0.710);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.925,1.090) -- (-2.925,0.710);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.475,1.090) -- (-2.475,0.710);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.025,1.090) -- (-2.025,0.710);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-1.575,1.090) -- (-1.575,0.710);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-1.125,1.090) -- (-1.125,0.710);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-0.675,1.090) -- (-0.675,0.710);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-0.225,1.090) -- (-0.225,0.710);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (0.225,1.090) -- (0.225,0.710);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (0.675,1.090) -- (0.675,0.710);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (1.125,1.090) -- (1.125,0.710);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (1.575,1.090) -- (1.575,0.710);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.025,1.090) -- (2.025,0.710);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.475,1.090) -- (2.475,0.710);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.925,1.090) -- (2.925,0.710);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.375,1.090) -- (3.375,0.710);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.825,1.090) -- (3.825,0.710);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.825,0.640) -- (-3.825,0.260);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.375,0.640) -- (-3.375,0.260);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.925,0.640) -- (-2.925,0.260);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.475,0.640) -- (-2.475,0.260);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.025,0.640) -- (-2.025,0.260);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-1.575,0.640) -- (-1.575,0.260);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-1.125,0.640) -- (-1.125,0.260);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-0.675,0.640) -- (-0.675,0.260);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-0.225,0.640) -- (-0.225,0.260);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (0.225,0.640) -- (0.225,0.260);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (0.675,0.640) -- (0.675,0.260);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (1.125,0.640) -- (1.125,0.260);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (1.575,0.640) -- (1.575,0.260);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.025,0.640) -- (2.025,0.260);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.475,0.640) -- (2.475,0.260);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.925,0.640) -- (2.925,0.260);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.375,0.640) -- (3.375,0.260);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.825,0.640) -- (3.825,0.260);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.825,0.190) -- (-3.825,-0.190);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.375,0.190) -- (-3.375,-0.190);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.925,0.190) -- (-2.925,-0.190);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.475,0.190) -- (-2.475,-0.190);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.025,0.190) -- (-2.025,-0.190);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-1.575,0.190) -- (-1.575,-0.190);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-1.125,0.190) -- (-1.125,-0.190);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-0.675,0.190) -- (-0.675,-0.190);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-0.225,0.190) -- (-0.225,-0.190);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (0.225,0.190) -- (0.225,-0.190);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (0.675,0.190) -- (0.675,-0.190);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (1.125,0.190) -- (1.125,-0.190);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (1.575,0.190) -- (1.575,-0.190);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.025,0.190) -- (2.025,-0.190);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.475,0.190) -- (2.475,-0.190);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.925,0.190) -- (2.925,-0.190);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.375,0.190) -- (3.375,-0.190);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.825,0.190) -- (3.825,-0.190);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.825,-0.260) -- (-3.825,-0.640);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.375,-0.260) -- (-3.375,-0.640);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.925,-0.260) -- (-2.925,-0.640);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.475,-0.260) -- (-2.475,-0.640);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.025,-0.260) -- (-2.025,-0.640);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-1.575,-0.260) -- (-1.575,-0.640);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-1.125,-0.260) -- (-1.125,-0.640);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-0.675,-0.260) -- (-0.675,-0.640);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-0.225,-0.260) -- (-0.225,-0.640);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (0.225,-0.260) -- (0.225,-0.640);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (0.675,-0.260) -- (0.675,-0.640);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (1.125,-0.260) -- (1.125,-0.640);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (1.575,-0.260) -- (1.575,-0.640);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.025,-0.260) -- (2.025,-0.640);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.475,-0.260) -- (2.475,-0.640);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.925,-0.260) -- (2.925,-0.640);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.375,-0.260) -- (3.375,-0.640);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.825,-0.260) -- (3.825,-0.640);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.825,-0.710) -- (-3.825,-1.090);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.375,-0.710) -- (-3.375,-1.090);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.925,-0.710) -- (-2.925,-1.090);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.475,-0.710) -- (-2.475,-1.090);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.025,-0.710) -- (-2.025,-1.090);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-1.575,-0.710) -- (-1.575,-1.090);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-1.125,-0.710) -- (-1.125,-1.090);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-0.675,-0.710) -- (-0.675,-1.090);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-0.225,-0.710) -- (-0.225,-1.090);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (0.225,-0.710) -- (0.225,-1.090);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (0.675,-0.710) -- (0.675,-1.090);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (1.125,-0.710) -- (1.125,-1.090);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (1.575,-0.710) -- (1.575,-1.090);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.025,-0.710) -- (2.025,-1.090);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.475,-0.710) -- (2.475,-1.090);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.925,-0.710) -- (2.925,-1.090);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.375,-0.710) -- (3.375,-1.090);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.825,-0.710) -- (3.825,-1.090);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.825,-1.160) -- (-3.825,-1.540);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.375,-1.160) -- (-3.375,-1.540);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.925,-1.160) -- (-2.925,-1.540);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.475,-1.160) -- (-2.475,-1.540);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.025,-1.160) -- (-2.025,-1.540);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-1.575,-1.160) -- (-1.575,-1.540);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-1.125,-1.160) -- (-1.125,-1.540);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-0.675,-1.160) -- (-0.675,-1.540);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-0.225,-1.160) -- (-0.225,-1.540);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (0.225,-1.160) -- (0.225,-1.540);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (0.675,-1.160) -- (0.675,-1.540);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (1.125,-1.160) -- (1.125,-1.540);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (1.575,-1.160) -- (1.575,-1.540);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.025,-1.160) -- (2.025,-1.540);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.475,-1.160) -- (2.475,-1.540);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.925,-1.160) -- (2.925,-1.540);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.375,-1.160) -- (3.375,-1.540);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.825,-1.160) -- (3.825,-1.540);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.825,-1.610) -- (-3.825,-1.990);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.375,-1.610) -- (-3.375,-1.990);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.925,-1.610) -- (-2.925,-1.990);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.475,-1.610) -- (-2.475,-1.990);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.025,-1.610) -- (-2.025,-1.990);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-1.575,-1.610) -- (-1.575,-1.990);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-1.125,-1.610) -- (-1.125,-1.990);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-0.675,-1.610) -- (-0.675,-1.990);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-0.225,-1.610) -- (-0.225,-1.990);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (0.225,-1.610) -- (0.225,-1.990);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (0.675,-1.610) -- (0.675,-1.990);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (1.125,-1.610) -- (1.125,-1.990);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (1.575,-1.610) -- (1.575,-1.990);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.025,-1.610) -- (2.025,-1.990);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.475,-1.610) -- (2.475,-1.990);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.925,-1.610) -- (2.925,-1.990);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.375,-1.610) -- (3.375,-1.990);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.825,-1.610) -- (3.825,-1.990);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.825,-2.060) -- (-3.825,-2.440);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.375,-2.060) -- (-3.375,-2.440);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.925,-2.060) -- (-2.925,-2.440);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.475,-2.060) -- (-2.475,-2.440);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.025,-2.060) -- (-2.025,-2.440);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-1.575,-2.060) -- (-1.575,-2.440);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-1.125,-2.060) -- (-1.125,-2.440);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-0.675,-2.060) -- (-0.675,-2.440);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-0.225,-2.060) -- (-0.225,-2.440);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (0.225,-2.060) -- (0.225,-2.440);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (0.675,-2.060) -- (0.675,-2.440);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (1.125,-2.060) -- (1.125,-2.440);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (1.575,-2.060) -- (1.575,-2.440);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.025,-2.060) -- (2.025,-2.440);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.475,-2.060) -- (2.475,-2.440);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.925,-2.060) -- (2.925,-2.440);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.375,-2.060) -- (3.375,-2.440);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.825,-2.060) -- (3.825,-2.440);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.825,-2.510) -- (-3.825,-2.890);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.375,-2.510) -- (-3.375,-2.890);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.925,-2.510) -- (-2.925,-2.890);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.475,-2.510) -- (-2.475,-2.890);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.025,-2.510) -- (-2.025,-2.890);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-1.575,-2.510) -- (-1.575,-2.890);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-1.125,-2.510) -- (-1.125,-2.890);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-0.675,-2.510) -- (-0.675,-2.890);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-0.225,-2.510) -- (-0.225,-2.890);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (0.225,-2.510) -- (0.225,-2.890);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (0.675,-2.510) -- (0.675,-2.890);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (1.125,-2.510) -- (1.125,-2.890);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (1.575,-2.510) -- (1.575,-2.890);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.025,-2.510) -- (2.025,-2.890);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.475,-2.510) -- (2.475,-2.890);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.925,-2.510) -- (2.925,-2.890);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.375,-2.510) -- (3.375,-2.890);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.825,-2.510) -- (3.825,-2.890);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.825,-2.960) -- (-3.825,-3.340);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.375,-2.960) -- (-3.375,-3.340);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.925,-2.960) -- (-2.925,-3.340);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.475,-2.960) -- (-2.475,-3.340);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.025,-2.960) -- (-2.025,-3.340);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-1.575,-2.960) -- (-1.575,-3.340);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-1.125,-2.960) -- (-1.125,-3.340);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-0.675,-2.960) -- (-0.675,-3.340);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-0.225,-2.960) -- (-0.225,-3.340);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (0.225,-2.960) -- (0.225,-3.340);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (0.675,-2.960) -- (0.675,-3.340);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (1.125,-2.960) -- (1.125,-3.340);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (1.575,-2.960) -- (1.575,-3.340);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.025,-2.960) -- (2.025,-3.340);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.475,-2.960) -- (2.475,-3.340);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.925,-2.960) -- (2.925,-3.340);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.375,-2.960) -- (3.375,-3.340);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.825,-2.960) -- (3.825,-3.340);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.825,-3.410) -- (-3.825,-3.790);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.375,-3.410) -- (-3.375,-3.790);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.925,-3.410) -- (-2.925,-3.790);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.475,-3.410) -- (-2.475,-3.790);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.025,-3.410) -- (-2.025,-3.790);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-1.575,-3.410) -- (-1.575,-3.790);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-1.125,-3.410) -- (-1.125,-3.790);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-0.675,-3.410) -- (-0.675,-3.790);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-0.225,-3.410) -- (-0.225,-3.790);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (0.225,-3.410) -- (0.225,-3.790);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (0.675,-3.410) -- (0.675,-3.790);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (1.125,-3.410) -- (1.125,-3.790);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (1.575,-3.410) -- (1.575,-3.790);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.025,-3.410) -- (2.025,-3.790);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.475,-3.410) -- (2.475,-3.790);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.925,-3.410) -- (2.925,-3.790);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.375,-3.410) -- (3.375,-3.790);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.825,-3.410) -- (3.825,-3.790);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.825,-3.860) -- (-3.825,-4.240);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.375,-3.860) -- (-3.375,-4.240);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.925,-3.860) -- (-2.925,-4.240);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.475,-3.860) -- (-2.475,-4.240);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.025,-3.860) -- (-2.025,-4.240);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-1.575,-3.860) -- (-1.575,-4.240);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-1.125,-3.860) -- (-1.125,-4.240);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-0.675,-3.860) -- (-0.675,-4.240);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-0.225,-3.860) -- (-0.225,-4.240);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (0.225,-3.860) -- (0.225,-4.240);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (0.675,-3.860) -- (0.675,-4.240);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (1.125,-3.860) -- (1.125,-4.240);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (1.575,-3.860) -- (1.575,-4.240);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.025,-3.860) -- (2.025,-4.240);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.475,-3.860) -- (2.475,-4.240);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.925,-3.860) -- (2.925,-4.240);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.375,-3.860) -- (3.375,-4.240);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.825,-3.860) -- (3.825,-4.240);
+\draw[line width=2.4pt,cyan!70!blue,line cap=round] (-1.35,2.5) -- (1.35,2.5) node[right,font=\small\bfseries] {A};
+\draw[line width=2.4pt,orange,line cap=round] (-1.35,-2.5) -- (1.35,-2.5) node[right,font=\small\bfseries] {B};
+\fill[gray] (-4.05,-4.3) rectangle (4.05,-4.2);
+\end{tikzpicture}
+\\[2pt]\small Neutral: $Q = 0$, $C = 2.25$
+\end{minipage}\hfill
+\begin{minipage}{0.47\linewidth}\centering
+\begin{tikzpicture}[x=0.42cm,y=0.42cm]
+\fill[black!92] (-4.05,-4.3) rectangle (4.05,4.3);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.847,4.239) -- (-3.803,3.861);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!79!black] (-3.402,4.238) -- (-3.348,3.862);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!79!black] (-2.957,4.237) -- (-2.893,3.863);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!80!black] (-2.511,4.237) -- (-2.439,3.863);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!81!black] (-2.063,4.236) -- (-1.987,3.864);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!82!black] (-1.611,4.237) -- (-1.539,3.863);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!83!black] (-1.154,4.238) -- (-1.096,3.862);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!84!black] (-0.693,4.239) -- (-0.657,3.861);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!84!black] (-0.231,4.240) -- (-0.219,3.860);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!84!black] (0.231,4.240) -- (0.219,3.860);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!84!black] (0.693,4.239) -- (0.657,3.861);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!83!black] (1.154,4.238) -- (1.096,3.862);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!82!black] (1.611,4.237) -- (1.539,3.863);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!81!black] (2.063,4.236) -- (1.987,3.864);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!80!black] (2.511,4.237) -- (2.439,3.863);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!79!black] (2.957,4.237) -- (2.893,3.863);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!79!black] (3.402,4.238) -- (3.348,3.862);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.847,4.239) -- (3.803,3.861);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.850,3.788) -- (-3.800,3.412);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!79!black] (-3.407,3.787) -- (-3.343,3.413);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!79!black] (-2.965,3.786) -- (-2.885,3.414);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!80!black] (-2.523,3.784) -- (-2.427,3.416);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!82!black] (-2.079,3.782) -- (-1.971,3.418);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!84!black] (-1.627,3.783) -- (-1.523,3.417);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!85!black] (-1.165,3.786) -- (-1.085,3.414);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!86!black] (-0.698,3.789) -- (-0.652,3.411);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!86!black] (-0.232,3.790) -- (-0.218,3.410);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!86!black] (0.232,3.790) -- (0.218,3.410);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!86!black] (0.698,3.789) -- (0.652,3.411);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!85!black] (1.165,3.786) -- (1.085,3.414);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!84!black] (1.627,3.783) -- (1.523,3.417);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!82!black] (2.079,3.782) -- (1.971,3.418);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!80!black] (2.523,3.784) -- (2.427,3.416);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!79!black] (2.965,3.786) -- (2.885,3.414);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!79!black] (3.407,3.787) -- (3.343,3.413);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.850,3.788) -- (3.800,3.412);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.853,3.338) -- (-3.797,2.962);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.412,3.336) -- (-3.338,2.964);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!79!black] (-2.974,3.334) -- (-2.876,2.966);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!80!black] (-2.539,3.329) -- (-2.411,2.971);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!82!black] (-2.103,3.323) -- (-1.947,2.977);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!86!black] (-1.653,3.323) -- (-1.497,2.977);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!89!black] (-1.177,3.333) -- (-1.073,2.967);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!89!black] (-0.699,3.338) -- (-0.651,2.962);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!89!black] (-0.232,3.340) -- (-0.218,2.960);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!89!black] (0.232,3.340) -- (0.218,2.960);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!89!black] (0.699,3.338) -- (0.651,2.962);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!89!black] (1.177,3.333) -- (1.073,2.967);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!86!black] (1.653,3.323) -- (1.497,2.977);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!82!black] (2.103,3.323) -- (1.947,2.977);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!80!black] (2.539,3.329) -- (2.411,2.971);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!79!black] (2.974,3.334) -- (2.876,2.966);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.412,3.336) -- (3.338,2.964);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.853,3.338) -- (3.797,2.962);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!77!black] (-3.854,2.888) -- (-3.796,2.512);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.415,2.886) -- (-3.335,2.514);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.981,2.882) -- (-2.869,2.518);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!79!black] (-2.554,2.873) -- (-2.396,2.527);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!82!black] (-2.136,2.854) -- (-1.914,2.546);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!89!black] (-1.708,2.836) -- (-1.442,2.564);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!94!black] (-1.170,2.885) -- (-1.080,2.515);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!91!black] (-0.686,2.890) -- (-0.664,2.510);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!90!black] (-0.227,2.890) -- (-0.223,2.510);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!90!black] (0.227,2.890) -- (0.223,2.510);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!91!black] (0.686,2.890) -- (0.664,2.510);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!94!black] (1.170,2.885) -- (1.080,2.515);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!89!black] (1.708,2.836) -- (1.442,2.564);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!82!black] (2.136,2.854) -- (1.914,2.546);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!79!black] (2.554,2.873) -- (2.396,2.527);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.981,2.882) -- (2.869,2.518);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.415,2.886) -- (3.335,2.514);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!77!black] (3.854,2.888) -- (3.796,2.512);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!77!black] (-3.854,2.438) -- (-3.796,2.062);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!77!black] (-3.415,2.436) -- (-3.335,2.064);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!77!black] (-2.983,2.431) -- (-2.867,2.069);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!77!black] (-2.562,2.419) -- (-2.388,2.081);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!79!black] (-2.158,2.386) -- (-1.892,2.114);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!83!black] (-1.762,2.285) -- (-1.388,2.215);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!81!black] (-1.242,2.100) -- (-1.008,2.400);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!72!black] (-0.725,2.067) -- (-0.625,2.433);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!67!black] (-0.239,2.061) -- (-0.211,2.439);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!67!black] (0.239,2.061) -- (0.211,2.439);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!72!black] (0.725,2.067) -- (0.625,2.433);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!81!black] (1.242,2.100) -- (1.008,2.400);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!83!black] (1.762,2.285) -- (1.388,2.215);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!79!black] (2.158,2.386) -- (1.892,2.114);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!77!black] (2.562,2.419) -- (2.388,2.081);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!77!black] (2.983,2.431) -- (2.867,2.069);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!77!black] (3.415,2.436) -- (3.335,2.064);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!77!black] (3.854,2.438) -- (3.796,2.062);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!77!black] (-3.851,1.988) -- (-3.799,1.612);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!76!black] (-3.412,1.986) -- (-3.338,1.614);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!76!black] (-2.979,1.982) -- (-2.871,1.618);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!75!black] (-2.555,1.972) -- (-2.395,1.628);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!74!black] (-2.148,1.945) -- (-1.902,1.655);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!73!black] (-1.750,1.875) -- (-1.400,1.725);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!68!black] (-1.311,1.760) -- (-0.939,1.840);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!62!black] (-0.813,1.669) -- (-0.537,1.931);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!58!black] (-0.278,1.618) -- (-0.172,1.982);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!58!black] (0.278,1.618) -- (0.172,1.982);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!62!black] (0.813,1.669) -- (0.537,1.931);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!68!black] (1.311,1.760) -- (0.939,1.840);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!73!black] (1.750,1.875) -- (1.400,1.725);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!74!black] (2.148,1.945) -- (1.902,1.655);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!75!black] (2.555,1.972) -- (2.395,1.628);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!76!black] (2.979,1.982) -- (2.871,1.618);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!76!black] (3.412,1.986) -- (3.338,1.614);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!77!black] (3.851,1.988) -- (3.799,1.612);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!76!black] (-3.846,1.539) -- (-3.804,1.161);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!76!black] (-3.405,1.538) -- (-3.345,1.162);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!75!black] (-2.968,1.535) -- (-2.882,1.165);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!74!black] (-2.537,1.529) -- (-2.413,1.171);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!72!black] (-2.115,1.517) -- (-1.935,1.183);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!69!black] (-1.700,1.493) -- (-1.450,1.207);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!63!black] (-1.282,1.457) -- (-0.968,1.243);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!54!black] (-0.849,1.426) -- (-0.501,1.274);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!38!black] (-0.393,1.439) -- (-0.057,1.261);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!38!black] (0.393,1.439) -- (0.057,1.261);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!54!black] (0.849,1.426) -- (0.501,1.274);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!63!black] (1.282,1.457) -- (0.968,1.243);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!69!black] (1.700,1.493) -- (1.450,1.207);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!72!black] (2.115,1.517) -- (1.935,1.183);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!74!black] (2.537,1.529) -- (2.413,1.171);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!75!black] (2.968,1.535) -- (2.882,1.165);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!76!black] (3.405,1.538) -- (3.345,1.162);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!76!black] (3.846,1.539) -- (3.804,1.161);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!76!black] (-3.840,1.089) -- (-3.810,0.711);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!75!black] (-3.396,1.089) -- (-3.354,0.711);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!74!black] (-2.954,1.088) -- (-2.896,0.712);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!73!black] (-2.516,1.086) -- (-2.434,0.714);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!71!black] (-2.080,1.082) -- (-1.970,0.718);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!68!black] (-1.646,1.076) -- (-1.504,0.724);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!64!black] (-1.205,1.072) -- (-1.045,0.728);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!60!black] (-0.746,1.076) -- (-0.604,0.724);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!56!black] (-0.256,1.087) -- (-0.194,0.713);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!56!black] (0.256,1.087) -- (0.194,0.713);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!60!black] (0.746,1.076) -- (0.604,0.724);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!64!black] (1.205,1.072) -- (1.045,0.728);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!68!black] (1.646,1.076) -- (1.504,0.724);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!71!black] (2.080,1.082) -- (1.970,0.718);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!73!black] (2.516,1.086) -- (2.434,0.714);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!74!black] (2.954,1.088) -- (2.896,0.712);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!75!black] (3.396,1.089) -- (3.354,0.711);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!76!black] (3.840,1.089) -- (3.810,0.711);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!76!black] (-3.833,0.640) -- (-3.817,0.260);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!75!black] (-3.386,0.640) -- (-3.364,0.260);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!74!black] (-2.940,0.639) -- (-2.910,0.261);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!73!black] (-2.495,0.639) -- (-2.455,0.261);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!71!black] (-2.051,0.638) -- (-1.999,0.262);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!69!black] (-1.606,0.638) -- (-1.544,0.262);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!66!black] (-1.157,0.637) -- (-1.093,0.263);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!63!black] (-0.700,0.638) -- (-0.650,0.262);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!62!black] (-0.235,0.640) -- (-0.215,0.260);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!62!black] (0.235,0.640) -- (0.215,0.260);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!63!black] (0.700,0.638) -- (0.650,0.262);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!66!black] (1.157,0.637) -- (1.093,0.263);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!69!black] (1.606,0.638) -- (1.544,0.262);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!71!black] (2.051,0.638) -- (1.999,0.262);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!73!black] (2.495,0.639) -- (2.455,0.261);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!74!black] (2.940,0.639) -- (2.910,0.261);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!75!black] (3.386,0.640) -- (3.364,0.260);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!76!black] (3.833,0.640) -- (3.817,0.260);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!76!black] (-3.825,0.190) -- (-3.825,-0.190);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!75!black] (-3.375,0.190) -- (-3.375,-0.190);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!74!black] (-2.925,0.190) -- (-2.925,-0.190);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!73!black] (-2.475,0.190) -- (-2.475,-0.190);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!71!black] (-2.025,0.190) -- (-2.025,-0.190);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!69!black] (-1.575,0.190) -- (-1.575,-0.190);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!66!black] (-1.125,0.190) -- (-1.125,-0.190);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!64!black] (-0.675,0.190) -- (-0.675,-0.190);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!63!black] (-0.225,0.190) -- (-0.225,-0.190);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!63!black] (0.225,0.190) -- (0.225,-0.190);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!64!black] (0.675,0.190) -- (0.675,-0.190);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!66!black] (1.125,0.190) -- (1.125,-0.190);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!69!black] (1.575,0.190) -- (1.575,-0.190);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!71!black] (2.025,0.190) -- (2.025,-0.190);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!73!black] (2.475,0.190) -- (2.475,-0.190);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!74!black] (2.925,0.190) -- (2.925,-0.190);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!75!black] (3.375,0.190) -- (3.375,-0.190);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!76!black] (3.825,0.190) -- (3.825,-0.190);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!76!black] (-3.817,-0.260) -- (-3.833,-0.640);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!75!black] (-3.364,-0.260) -- (-3.386,-0.640);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!74!black] (-2.910,-0.261) -- (-2.940,-0.639);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!73!black] (-2.455,-0.261) -- (-2.495,-0.639);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!71!black] (-1.999,-0.262) -- (-2.051,-0.638);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!69!black] (-1.544,-0.262) -- (-1.606,-0.638);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!66!black] (-1.093,-0.263) -- (-1.157,-0.637);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!63!black] (-0.650,-0.262) -- (-0.700,-0.638);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!62!black] (-0.215,-0.260) -- (-0.235,-0.640);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!62!black] (0.215,-0.260) -- (0.235,-0.640);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!63!black] (0.650,-0.262) -- (0.700,-0.638);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!66!black] (1.093,-0.263) -- (1.157,-0.637);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!69!black] (1.544,-0.262) -- (1.606,-0.638);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!71!black] (1.999,-0.262) -- (2.051,-0.638);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!73!black] (2.455,-0.261) -- (2.495,-0.639);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!74!black] (2.910,-0.261) -- (2.940,-0.639);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!75!black] (3.364,-0.260) -- (3.386,-0.640);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!76!black] (3.817,-0.260) -- (3.833,-0.640);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!76!black] (-3.810,-0.711) -- (-3.840,-1.089);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!75!black] (-3.354,-0.711) -- (-3.396,-1.089);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!74!black] (-2.896,-0.712) -- (-2.954,-1.088);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!73!black] (-2.434,-0.714) -- (-2.516,-1.086);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!71!black] (-1.970,-0.718) -- (-2.080,-1.082);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!68!black] (-1.504,-0.724) -- (-1.646,-1.076);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!64!black] (-1.045,-0.728) -- (-1.205,-1.072);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!60!black] (-0.604,-0.724) -- (-0.746,-1.076);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!56!black] (-0.194,-0.713) -- (-0.256,-1.087);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!56!black] (0.194,-0.713) -- (0.256,-1.087);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!60!black] (0.604,-0.724) -- (0.746,-1.076);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!64!black] (1.045,-0.728) -- (1.205,-1.072);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!68!black] (1.504,-0.724) -- (1.646,-1.076);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!71!black] (1.970,-0.718) -- (2.080,-1.082);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!73!black] (2.434,-0.714) -- (2.516,-1.086);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!74!black] (2.896,-0.712) -- (2.954,-1.088);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!75!black] (3.354,-0.711) -- (3.396,-1.089);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!76!black] (3.810,-0.711) -- (3.840,-1.089);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!76!black] (-3.804,-1.161) -- (-3.846,-1.539);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!76!black] (-3.345,-1.162) -- (-3.405,-1.538);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!75!black] (-2.882,-1.165) -- (-2.968,-1.535);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!74!black] (-2.413,-1.171) -- (-2.537,-1.529);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!72!black] (-1.935,-1.183) -- (-2.115,-1.517);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!69!black] (-1.450,-1.207) -- (-1.700,-1.493);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!63!black] (-0.968,-1.243) -- (-1.282,-1.457);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!54!black] (-0.501,-1.274) -- (-0.849,-1.426);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!38!black] (-0.057,-1.261) -- (-0.393,-1.439);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!38!black] (0.057,-1.261) -- (0.393,-1.439);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!54!black] (0.501,-1.274) -- (0.849,-1.426);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!63!black] (0.968,-1.243) -- (1.282,-1.457);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!69!black] (1.450,-1.207) -- (1.700,-1.493);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!72!black] (1.935,-1.183) -- (2.115,-1.517);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!74!black] (2.413,-1.171) -- (2.537,-1.529);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!75!black] (2.882,-1.165) -- (2.968,-1.535);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!76!black] (3.345,-1.162) -- (3.405,-1.538);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!76!black] (3.804,-1.161) -- (3.846,-1.539);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!77!black] (-3.799,-1.612) -- (-3.851,-1.988);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!76!black] (-3.338,-1.614) -- (-3.412,-1.986);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!76!black] (-2.871,-1.618) -- (-2.979,-1.982);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!75!black] (-2.395,-1.628) -- (-2.555,-1.972);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!74!black] (-1.902,-1.655) -- (-2.148,-1.945);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!73!black] (-1.400,-1.725) -- (-1.750,-1.875);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!68!black] (-0.939,-1.840) -- (-1.311,-1.760);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!62!black] (-0.537,-1.931) -- (-0.813,-1.669);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!58!black] (-0.172,-1.982) -- (-0.278,-1.618);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!58!black] (0.172,-1.982) -- (0.278,-1.618);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!62!black] (0.537,-1.931) -- (0.813,-1.669);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!68!black] (0.939,-1.840) -- (1.311,-1.760);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!73!black] (1.400,-1.725) -- (1.750,-1.875);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!74!black] (1.902,-1.655) -- (2.148,-1.945);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!75!black] (2.395,-1.628) -- (2.555,-1.972);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!76!black] (2.871,-1.618) -- (2.979,-1.982);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!76!black] (3.338,-1.614) -- (3.412,-1.986);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!77!black] (3.799,-1.612) -- (3.851,-1.988);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!77!black] (-3.796,-2.062) -- (-3.854,-2.438);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!77!black] (-3.335,-2.064) -- (-3.415,-2.436);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!77!black] (-2.867,-2.069) -- (-2.983,-2.431);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!77!black] (-2.388,-2.081) -- (-2.562,-2.419);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!79!black] (-1.892,-2.114) -- (-2.158,-2.386);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!83!black] (-1.388,-2.215) -- (-1.762,-2.285);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!81!black] (-1.008,-2.400) -- (-1.242,-2.100);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!72!black] (-0.625,-2.433) -- (-0.725,-2.067);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!67!black] (-0.211,-2.439) -- (-0.239,-2.061);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!67!black] (0.211,-2.439) -- (0.239,-2.061);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!72!black] (0.625,-2.433) -- (0.725,-2.067);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!81!black] (1.008,-2.400) -- (1.242,-2.100);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!83!black] (1.388,-2.215) -- (1.762,-2.285);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!79!black] (1.892,-2.114) -- (2.158,-2.386);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!77!black] (2.388,-2.081) -- (2.562,-2.419);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!77!black] (2.867,-2.069) -- (2.983,-2.431);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!77!black] (3.335,-2.064) -- (3.415,-2.436);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!77!black] (3.796,-2.062) -- (3.854,-2.438);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!77!black] (-3.796,-2.512) -- (-3.854,-2.888);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.335,-2.514) -- (-3.415,-2.886);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-2.869,-2.518) -- (-2.981,-2.882);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!79!black] (-2.396,-2.527) -- (-2.554,-2.873);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!82!black] (-1.914,-2.546) -- (-2.136,-2.854);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!89!black] (-1.442,-2.564) -- (-1.708,-2.836);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!94!black] (-1.080,-2.515) -- (-1.170,-2.885);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!91!black] (-0.664,-2.510) -- (-0.686,-2.890);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!90!black] (-0.223,-2.510) -- (-0.227,-2.890);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!90!black] (0.223,-2.510) -- (0.227,-2.890);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!91!black] (0.664,-2.510) -- (0.686,-2.890);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!94!black] (1.080,-2.515) -- (1.170,-2.885);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!89!black] (1.442,-2.564) -- (1.708,-2.836);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!82!black] (1.914,-2.546) -- (2.136,-2.854);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!79!black] (2.396,-2.527) -- (2.554,-2.873);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (2.869,-2.518) -- (2.981,-2.882);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.335,-2.514) -- (3.415,-2.886);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!77!black] (3.796,-2.512) -- (3.854,-2.888);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.797,-2.962) -- (-3.853,-3.338);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.338,-2.964) -- (-3.412,-3.336);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!79!black] (-2.876,-2.966) -- (-2.974,-3.334);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!80!black] (-2.411,-2.971) -- (-2.539,-3.329);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!82!black] (-1.947,-2.977) -- (-2.103,-3.323);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!86!black] (-1.497,-2.977) -- (-1.653,-3.323);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!89!black] (-1.073,-2.967) -- (-1.177,-3.333);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!89!black] (-0.651,-2.962) -- (-0.699,-3.338);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!89!black] (-0.218,-2.960) -- (-0.232,-3.340);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!89!black] (0.218,-2.960) -- (0.232,-3.340);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!89!black] (0.651,-2.962) -- (0.699,-3.338);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!89!black] (1.073,-2.967) -- (1.177,-3.333);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!86!black] (1.497,-2.977) -- (1.653,-3.323);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!82!black] (1.947,-2.977) -- (2.103,-3.323);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!80!black] (2.411,-2.971) -- (2.539,-3.329);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!79!black] (2.876,-2.966) -- (2.974,-3.334);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.338,-2.964) -- (3.412,-3.336);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.797,-2.962) -- (3.853,-3.338);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.800,-3.412) -- (-3.850,-3.788);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!79!black] (-3.343,-3.413) -- (-3.407,-3.787);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!79!black] (-2.885,-3.414) -- (-2.965,-3.786);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!80!black] (-2.427,-3.416) -- (-2.523,-3.784);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!82!black] (-1.971,-3.418) -- (-2.079,-3.782);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!84!black] (-1.523,-3.417) -- (-1.627,-3.783);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!85!black] (-1.085,-3.414) -- (-1.165,-3.786);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!86!black] (-0.652,-3.411) -- (-0.698,-3.789);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!86!black] (-0.218,-3.410) -- (-0.232,-3.790);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!86!black] (0.218,-3.410) -- (0.232,-3.790);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!86!black] (0.652,-3.411) -- (0.698,-3.789);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!85!black] (1.085,-3.414) -- (1.165,-3.786);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!84!black] (1.523,-3.417) -- (1.627,-3.783);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!82!black] (1.971,-3.418) -- (2.079,-3.782);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!80!black] (2.427,-3.416) -- (2.523,-3.784);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!79!black] (2.885,-3.414) -- (2.965,-3.786);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!79!black] (3.343,-3.413) -- (3.407,-3.787);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.800,-3.412) -- (3.850,-3.788);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (-3.803,-3.861) -- (-3.847,-4.239);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!79!black] (-3.348,-3.862) -- (-3.402,-4.238);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!79!black] (-2.893,-3.863) -- (-2.957,-4.237);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!80!black] (-2.439,-3.863) -- (-2.511,-4.237);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!81!black] (-1.987,-3.864) -- (-2.063,-4.236);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!82!black] (-1.539,-3.863) -- (-1.611,-4.237);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!83!black] (-1.096,-3.862) -- (-1.154,-4.238);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!84!black] (-0.657,-3.861) -- (-0.693,-4.239);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!84!black] (-0.219,-3.860) -- (-0.231,-4.240);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!84!black] (0.219,-3.860) -- (0.231,-4.240);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!84!black] (0.657,-3.861) -- (0.693,-4.239);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!83!black] (1.096,-3.862) -- (1.154,-4.238);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!82!black] (1.539,-3.863) -- (1.611,-4.237);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!81!black] (1.987,-3.864) -- (2.063,-4.236);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!80!black] (2.439,-3.863) -- (2.511,-4.237);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!79!black] (2.893,-3.863) -- (2.957,-4.237);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!79!black] (3.348,-3.862) -- (3.402,-4.238);
+\draw[-{Stealth[length=1.6pt]},line width=0.45pt,draw=orange!78!black] (3.803,-3.861) -- (3.847,-4.239);
+\draw[line width=2.4pt,cyan!70!blue,line cap=round] (-1.35,2.5) -- (1.35,2.5) node[right,font=\small\bfseries] {A};
+\draw[line width=2.4pt,orange,line cap=round] (-1.35,-2.5) -- (1.35,-2.5) node[right,font=\small\bfseries] {B};
+\draw[white,dashed,line width=0.6pt] (0,-1.395) circle (0.22);
+\draw[white,dashed,line width=0.6pt] (0,1.4) circle (0.22);
+\fill[gray] (-4.05,-4.3) rectangle (4.05,-4.2);
+\end{tikzpicture}
+\\[2pt]\small Balanced: $Q = 1.15$, $C = 0$
+\end{minipage}
+\caption{The solved field on a vertical slice through both mouths (direction; brightness shows strength). Dashed circles: null points. Both fields satisfy the same equations and differ only in the initial flux.}\label{fig:fields}
+\end{figure}
+
+\section{Energy}
+Bodies move down the gradient of the total energy $U$ of the configuration: the ground field, the mutual energy of the bodies, their interaction with the seam layers, and the energy of the trapped flux. So
+\begin{equation}
+  m_k\ddot{\vx}_k = -\nabla_{\vx_k} U, \qquad \frac{d}{dt}\Big(\sum_i \tfrac12 m_i v_i^2 + U\Big) = 0 .
+\end{equation}
+Around a closed loop $\gamma$ through the portal, $\oint_\gamma \vg\cdot d\mathbf{l} = C$, so one lap changes a body's kinetic energy by
+\begin{equation}
+  \Delta E_{\rm kin} = mC ,
+\end{equation}
+drawn from the field energy in $U$. Meanwhile the mouths' clocks drift apart at the relative rate
+\begin{equation}
+  \frac{d\tau_A}{d\tau_B} = 1 + \frac{C}{c^2},
+\end{equation}
+the effect found by Frolov and Novikov for wormholes in a gravitational field. When the accumulated offset exceeds the light-travel time between the mouths, closed timelike curves form; the model does not go beyond that point.
+
+\section{Polarization}
+Combining the last three sections: a body of mass $m$ lapping in the direction that enters B changes $Q$ by $-m$, hence $C$ by $-\kappa m > 0$, which increases the energy gained on the next lap in that same direction. Lapping the other way changes $C$ by $\kappa m < 0$, which favours that direction instead (Fig.~\ref{fig:loop}). The feedback is positive either way, so:
+\begin{itemize}
+  \item a \emph{balanced} portal ($C = 0$) carrying a \emph{test mass} stays balanced, and a dropped body oscillates between the null points without ever gaining energy;
+  \item any real mass moves $C$ away from zero by crossing, after which its laps gain energy and push $C$ further.
+\end{itemize}
+
+\begin{figure}[h]\centering
+\begin{tikzpicture}[box/.style={draw=blue!60,rounded corners,align=center,minimum width=4.4cm,minimum height=1.1cm,font=\small},>={Stealth[length=6pt]}]
+  \node[box] (a) at (0,2.2) {A mass $m$ laps the loop\\in one direction};
+  \node[box] (b) at (4.4,0) {Its flux stays in the tunnel:\\$\Delta Q = \pm m$};
+  \node[box] (c) at (0,-2.2) {$C = C_{\rm ext} + \kappa Q$ shifts\\toward favouring that lap};
+  \node[box] (d) at (-4.4,0) {Each lap that way gains\\more energy, $mC$};
+  \draw[->,thick,orange] (a) to[bend left=20] (b); \draw[->,thick,orange] (b) to[bend left=20] (c);
+  \draw[->,thick,orange] (c) to[bend left=20] (d); \draw[->,thick,orange] (d) to[bend left=20] (a);
+  \node[font=\small\bfseries,orange!80!black] at (0,0) {self-reinforcing};
+\end{tikzpicture}
+\caption{The polarization feedback loop. Total energy is conserved throughout; the kinetic energy comes from the field.}\label{fig:loop}
+\end{figure}
+
+\section{Results from the simulator}
+Vertical loop, mouth A on top. Test-mass runs over 12\,s of sim time:
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Starting flux & Dropped from rest between the mouths & Thrown upward at speed 3 \\
+\midrule
+Balanced ($C = 0$) & bobs between the null points, never crosses & loops at a constant speed ($\approx 3$) \\
+Neutral ($C = 2.25$) & speeds up every lap ($|v_y| = 5.4$ at 12\,s) & slows, turns back, then speeds up downward \\
+Reversed ($C = 4.5$) & faster runaway ($|v_y| = 10.6$ at 12\,s) & turns back after one lap, then runs away \\
+\bottomrule
+\end{tabular}
+\end{center}
+With a massive block dropped into a balanced portal, it bobs for several seconds, crosses once, and then runs away. After 30\,s: 71 crossings, $Q = -45$, $C = 92$. The numbers late in that run are trends only, since the time step no longer resolves the motion. Across all five experiments the energy ledger closes to better than $3\times10^{-2}$ per unit mass, and the computed force agrees with $-\nabla U$ to within $2.5\times10^{-3}$.
+
+\section{Limits}
+\begin{itemize}
+  \item Weak field and slow motion; the sim flags runs where $\max(|C|, v^2)/c^2$ grows large.
+  \item Gravitational radiation from the quadrupole formula, without retardation.
+  \item Finite panels: seam matching is close to exact at the panels' collocation points, with the largest error near the rim, decreasing with resolution.
+  \item Not modelled: beyond the chronology horizon, quantum effects, and collisions of extended bodies with the rim.
+\end{itemize}
+
+\begin{thebibliography}{9}
+\bibitem{mty} M.~S. Morris, K.~S. Thorne and U.~Yurtsever, \emph{Wormholes, time machines, and the weak energy condition}, Phys.\ Rev.\ Lett.\ \textbf{61}, 1446 (1988).
+\bibitem{fn} V.~P. Frolov and I.~D. Novikov, \emph{Physical effects in wormholes and time machines}, Phys.\ Rev.\ D \textbf{42}, 1057 (1990).
+\bibitem{israel} W.~Israel, \emph{Singular hypersurfaces and thin shells in general relativity}, Nuovo Cimento B \textbf{44}, 1 (1966).
+\bibitem{visser} M.~Visser, \emph{Lorentzian Wormholes: From Einstein to Hawking}, AIP Press (1995).
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Portal field slice (2D)</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #07090d; color: #dbe3ee; font: 13px/1.45 system-ui, -apple-system, Segoe UI, sans-serif; }
+  #wrap { display: flex; height: 100%; }
+  #view { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; }
+  canvas#field { background: #0b0e14; border: 2px solid #e5e7eb; border-radius: 2px; cursor: crosshair; }
+  #panel { width: 340px; padding: 12px 14px; overflow-y: auto; background: #0f141c; border-left: 1px solid #1f2937; box-sizing: border-box; }
+  h1 { font-size: 15px; margin: 0 0 4px; }
+  .sub { color: #94a3b8; font-size: 11.5px; margin: 0 0 10px; }
+  .sec { border-top: 1px solid #1f2937; padding-top: 8px; margin-top: 8px; }
+  .sec h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: #94a3b8; margin: 0 0 6px; }
+  .row { display: flex; align-items: center; gap: 8px; margin: 5px 0; }
+  .row > span:first-child { flex: 1; }
+  .row input[type=range] { width: 120px; }
+  .val { width: 44px; text-align: right; color: #fbbf24; font-variant-numeric: tabular-nums; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 5px 0; }
+  button { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 6px; padding: 4px 8px; font: inherit; font-size: 12px; cursor: pointer; }
+  button:hover { background: #27364d; }
+  #readout div { margin: 2px 0; }
+  .k { color: #94a3b8; }
+  .good { color: #4ade80; } .bad { color: #f87171; }
+  canvas#chart { width: 100%; height: 120px; background: #0b0e14; border: 1px solid #1f2937; border-radius: 4px; }
+  .legend { font-size: 11px; color: #94a3b8; }
+  @media (max-width: 820px) { html, body { height: auto; } #wrap { flex-direction: column; height: auto; } #view { padding: 10px 0 28px; } #panel { width: 100%; border-left: none; border-top: 1px solid #1f2937; } }
+  .hint { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); color: #64748b; font-size: 11.5px; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="view"><canvas id="field"></canvas><div class="hint">Click: drop a body from rest · Shift-click: throw it upward</div></div>
+  <div id="panel">
+    <h1>Portal field slice</h1>
+    <p class="sub">A vertical slice through both mouths of the vertical loop (mode 1 of the 3D sim). The field is solved in 3D by the same boundary-element solver: mouths are discs of radius 1.35, A on top, B below, glued A's front to B's back. Arrows show the field's direction, brightness its strength; dark patches are where it cancels.</p>
+
+    <div class="sec"><h2>Starting flux Q₀</h2>
+      <div class="row"><span>Q₀, × the balanced value</span><input type="range" id="q0" min="-2" max="2" step="0.05" value="0"><span class="val" id="q0v">0</span></div>
+      <div class="chips">
+        <button onclick="preset(0)">Neutral (Q₀ = 0)</button>
+        <button onclick="preset(1)">Balanced: top attracts</button>
+        <button onclick="preset(-1)">Top repels (−1×)</button>
+      </div>
+      <div class="row"><span>Mouth separation</span><input type="range" id="sep" min="3" max="7" step="0.1" value="5"><span class="val" id="sepv">5</span></div>
+      <div class="row"><span>Seam resolution</span><select id="res"><option value="6x16">6×16 (fast)</option><option value="8x24" selected>8×24</option><option value="10x32">10×32 (slow)</option></select></div>
+      <div class="row"><button onclick="restart()" style="flex:1">Restart with these settings</button></div>
+    </div>
+
+    <div class="sec"><h2>Bodies</h2>
+      <div class="row"><span>Mass of new bodies (0 = test mass)</span><input type="range" id="mass" min="0" max="1.5" step="0.05" value="0.3"><span class="val" id="massv">0.3</span></div>
+      <div class="chips">
+        <button onclick="addBody(0.25, 0, 0)">Drop from the middle</button>
+        <button onclick="addBody(0.25, 0, 3)">Throw up from the middle</button>
+        <button onclick="bodies.length = 0">Clear bodies</button>
+      </div>
+      <div class="row"><span>Steady drip: drop a body every 2 s</span><input type="checkbox" id="drip"></div>
+      <div class="row"><span>Sim speed</span><input type="range" id="speed" min="0.1" max="3" step="0.1" value="1"><span class="val" id="speedv">1</span></div>
+      <div class="row"><span>Pause</span><input type="checkbox" id="pause"></div>
+    </div>
+
+    <div class="sec"><h2>View</h2>
+      <div class="row"><span>Field drawn</span><select id="kind"><option value="total">Total field g</option><option value="disturb">Disturbance g − g₀</option></select></div>
+      <div class="row"><span>Background shows strength</span><input type="checkbox" id="heat" checked></div>
+      <div class="row"><span>Arrow grid spacing</span><select id="grid"><option value="0.45">Fine</option><option value="0.6" selected>Normal</option><option value="0.85">Coarse</option></select></div>
+      <div class="row"><span>Trails</span><input type="checkbox" id="trails" checked></div>
+    </div>
+
+    <div class="sec"><h2>State</h2>
+      <div id="readout"></div>
+      <canvas id="chart"></canvas>
+      <div class="legend"><span style="color:#fbbf24">■</span> Q (flux through the tunnel) &nbsp; <span style="color:#38bdf8">■</span> C (potential jump = clock-rate offset)</div>
+    </div>
+
+    <div class="sec"><p class="sub"><a href="guide.html" target="_blank" style="color:#7dd3fc">How this works, and experiments to try →</a></p></div>
+    <div class="sec"><h2>How to read it</h2>
+      <p class="sub">Q is the flux threading the tunnel: mouth A acts like a mass +Q, B like −Q. Each body that enters A and leaves B adds its mass to Q; B → A subtracts it. C is the jump in Φ across the seam (C = ∮g·dl around the loop): a body gains m·C each time it completes a lap, and the two faces' clocks differ in rate by C/c². Neutral (Q = 0): the field is the plain uniform field and C = g₀Δh. Balanced: C = 0, the top mouth pulls from both faces, the bottom one pushes, and nothing gains energy per lap.</p>
+    </div>
+  </div>
+</div>
+<script>
+// ==SOLVER-BEGIN==
+// Weak-field GR on a portal-glued manifold.
+// Metric: ds² = −(1 + 2Φ) dt² + (1 − 2Φ) dx²  (c = G = 1, |Φ| ≪ 1, slow sources).
+// Einstein's equations reduce to ∇²Φ = 4πρ, with g = −∇Φ the gravitational field
+// and the tidal (electric Weyl) tensor E_ij = ∂_i∂_jΦ. The two portal frames are
+// glued by a rigid motion (a motor: rotation + translation) that keeps local
+// (u, v, w); that gluing makes the space R³ with one handle (π₁ = ℤ). An isometric
+// gluing needs g_tt continuous, so [Φ] = 0; no surface stress-energy on the faces
+// (Israel junction: S_ij = 0 ⇔ [T^μν]n_ν = 0) needs [∂_nΦ] = 0. Away from the
+// rims the glued space is flat; each rim is a line of δ-function curvature (cone
+// angle 4π, i.e. a 2π excess), which the weak-field Φ does not represent.
+const R_PORTAL = 1.35;
+var WASM_LAYER_B64 = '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'; // filled in by the build from wasm/layer.wasm
+const PORT = [
+  { o: [0, 0, 0], ex: [1, 0, 0], ey: [0, 1, 0], n: [0, 0, 1] }, // A
+  { o: [0, 0, 0], ex: [1, 0, 0], ey: [0, 1, 0], n: [0, 0, 1] }  // B
+];
+const HIT = { t: 0, u: 0, v: 0 };
+const _T = [0, 0, 0];
+
+// Exact kernels for a flat polygon panel with constant density.
+//   S(x)  = ∫ dA / |x − y|                (single layer)
+//   D(x)  = ∫ (x − y)·n / |x − y|³ dA     (double layer = signed solid angle, + on the +n side)
+// and their gradients. Vertices are ordered counter-clockwise about n.
+function panelExact(V, n, x, out, delta) {
+  const d2 = (delta || 0) * (delta || 0);
+  // out: [S, gSx, gSy, gSz, D, gDx, gDy, gDz]
+  const K = V.length / 3;
+  const w = (x[0] - V[0]) * n[0] + (x[1] - V[1]) * n[1] + (x[2] - V[2]) * n[2];
+  const aw = Math.abs(w);
+  const rho = [x[0] - w * n[0], x[1] - w * n[1], x[2] - w * n[2]];
+  let S = 0, gtx = 0, gty = 0, gtz = 0, D = 0, gdx = 0, gdy = 0, gdz = 0;
+  // solid angle by triangle fan (Van Oosterom–Strackee), sign fixed so D > 0 on +n side
+  const ax = V[0] - x[0], ay = V[1] - x[1], az = V[2] - x[2], ra = Math.hypot(ax, ay, az);
+  for (let k = 1; k < K - 1; k++) {
+    const bx = V[3 * k] - x[0], by = V[3 * k + 1] - x[1], bz = V[3 * k + 2] - x[2];
+    const cx = V[3 * k + 3] - x[0], cy = V[3 * k + 4] - x[1], cz = V[3 * k + 5] - x[2];
+    const rb = Math.hypot(bx, by, bz), rc = Math.hypot(cx, cy, cz);
+    const N = ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx);
+    const Dn = ra * rb * rc + (ax * bx + ay * by + az * bz) * rc + (ax * cx + ay * cy + az * cz) * rb + (bx * cx + by * cy + bz * cz) * ra;
+    D -= 2 * Math.atan2(N, Dn);
+  }
+  for (let k = 0; k < K; k++) {
+    const k2 = (k + 1) % K;
+    const p1x = V[3 * k], p1y = V[3 * k + 1], p1z = V[3 * k + 2];
+    const p2x = V[3 * k2], p2y = V[3 * k2 + 1], p2z = V[3 * k2 + 2];
+    let lx = p2x - p1x, ly = p2y - p1y, lz = p2z - p1z;
+    const len = Math.hypot(lx, ly, lz);
+    if (len < 1e-12) continue;
+    lx /= len; ly /= len; lz /= len;
+    // outward in-plane normal m = l × n
+    const mx = ly * n[2] - lz * n[1], my = lz * n[0] - lx * n[2], mz = lx * n[1] - ly * n[0];
+    const s1 = (p1x - rho[0]) * lx + (p1y - rho[1]) * ly + (p1z - rho[2]) * lz;
+    const s2 = s1 + len;
+    const t0 = (p1x - rho[0]) * mx + (p1y - rho[1]) * my + (p1z - rho[2]) * mz;
+    const r1x = p1x - x[0], r1y = p1y - x[1], r1z = p1z - x[2];
+    const r2x = p2x - x[0], r2y = p2y - x[1], r2z = p2z - x[2];
+    const R1 = Math.hypot(r1x, r1y, r1z), R2 = Math.hypot(r2x, r2y, r2z);
+    const R02 = t0 * t0 + w * w;
+    // log term, guarded for points on the edge line beyond the edge
+    // log term; regularised over a small core so panel edges carry no line singularity
+    const Q1 = Math.sqrt(R1 * R1 + d2), Q2 = Math.sqrt(R2 * R2 + d2);
+    let f;
+    if (Q1 + s1 > 1e-12 && Q2 + s2 > 1e-12) f = Math.log((Q2 + s2) / (Q1 + s1));
+    else f = Math.log((Q1 - s1) / (Q2 - s2));
+    S += t0 * f - aw * (Math.atan2(t0 * s2, R02 + aw * R2) - Math.atan2(t0 * s1, R02 + aw * R1));
+    gtx -= mx * f; gty -= my * f; gtz -= mz * f;
+    // Biot–Savart segment (gradient of the solid angle)
+    const cxp = r1y * r2z - r1z * r2y, cyp = r1z * r2x - r1x * r2z, czp = r1x * r2y - r1y * r2x;
+    const den = R1 * R2 * (R1 * R2 + r1x * r2x + r1y * r2y + r1z * r2z);
+    if (den > 1e-20) {
+      const c2 = cxp * cxp + cyp * cyp + czp * czp;
+      const fac = (R1 + R2) / den * (d2 > 0 ? c2 / (c2 + d2 * len * len) : 1);
+      gdx -= cxp * fac; gdy -= cyp * fac; gdz -= czp * fac;
+    }
+  }
+  if (aw < 1e-12) D = 0; // principal value on the panel's own plane (flat panel)
+  out[0] = S;
+  // ∇S: in-plane part from the edges, normal part = −D
+  out[1] = gtx - D * n[0]; out[2] = gty - D * n[1]; out[3] = gtz - D * n[2];
+  out[4] = D; out[5] = gdx; out[6] = gdy; out[7] = gdz;
+  return out;
+}
+
+// Nearest disc crossing of the ray p + t d, 0 < t <= len. Returns portal index or -1.
+function firstCrossing(px, py, pz, dx, dy, dz, len, skip = -1) {
+  let best = len, bi = -1, bu = 0, bv = 0;
+  const R2 = R_PORTAL * R_PORTAL;
+  for (let i = 0; i < 2; i++) {
+    if (i === skip) continue; // the disc just exited: the path starts on it
+    const P = PORT[i], n = P.n;
+    const dn = dx * n[0] + dy * n[1] + dz * n[2];
+    if (dn > -1e-12 && dn < 1e-12) continue;
+    const t = ((P.o[0] - px) * n[0] + (P.o[1] - py) * n[1] + (P.o[2] - pz) * n[2]) / dn;
+    if (t < -1e-12 || t > best) continue; // a start exactly on a disc counts as a crossing
+    const hx = px + dx * t - P.o[0], hy = py + dy * t - P.o[1], hz = pz + dz * t - P.o[2];
+    const u = hx * P.ex[0] + hy * P.ex[1] + hz * P.ex[2];
+    const v = hx * P.ey[0] + hy * P.ey[1] + hz * P.ey[2];
+    if (u * u + v * v >= R2) continue;
+    best = t; bi = i; bu = u; bv = v;
+  }
+  if (bi >= 0) { HIT.t = best; HIT.u = bu; HIT.v = bv; }
+  return bi;
+}
+
+// Rotate a direction through mouth i to the other mouth.
+function mapDir(i, x, y, z, out) {
+  const P = PORT[i], Q = PORT[1 - i];
+  const a = x * P.ex[0] + y * P.ex[1] + z * P.ex[2];
+  const b = x * P.ey[0] + y * P.ey[1] + z * P.ey[2];
+  const c = x * P.n[0] + y * P.n[1] + z * P.n[2];
+  out[0] = a * Q.ex[0] + b * Q.ey[0] + c * Q.n[0];
+  out[1] = a * Q.ex[1] + b * Q.ey[1] + c * Q.n[1];
+  out[2] = a * Q.ex[2] + b * Q.ey[2] + c * Q.n[2];
+  return out;
+}
+function mapPoint(i, x, y, z, out) {
+  const P = PORT[i], Q = PORT[1 - i];
+  mapDir(i, x - P.o[0], y - P.o[1], z - P.o[2], out);
+  out[0] += Q.o[0]; out[1] += Q.o[1]; out[2] += Q.o[2];
+  return out;
+}
+function toLocal(i, x, y, z, out) {
+  const P = PORT[i];
+  const rx = x - P.o[0], ry = y - P.o[1], rz = z - P.o[2];
+  out[0] = rx * P.ex[0] + ry * P.ex[1] + rz * P.ex[2];
+  out[1] = rx * P.ey[0] + ry * P.ey[1] + rz * P.ey[2];
+  out[2] = rx * P.n[0] + ry * P.n[1] + rz * P.n[2];
+  return out;
+}
+function discPoint(i, u, v, out) {
+  const P = PORT[i];
+  out[0] = P.o[0] + u * P.ex[0] + v * P.ey[0];
+  out[1] = P.o[1] + u * P.ex[1] + v * P.ey[1];
+  out[2] = P.o[2] + u * P.ex[2] + v * P.ey[2];
+  return out;
+}
+
+
+
+// ---------------- Seam boundary-element solver ----------------
+// Unknown: Φ on the manifold M = R³ with the two mouth discs glued by the frame
+// motor (A's local (u,v,w) ≡ B's local (u,v,w)). In one chart (R³ minus the two
+// discs) write
+//   Φ = Φ0 + Σ_A [σ_A S + μ_A D] + Σ_B [σ_B S + μ_B D]
+// where Φ0 = external field + free-space field of the masses, S/D are single and
+// double layers on the discs. Gluing A(w∓) ↔ B(w±) with [Φ] = 0 and [∂_wΦ] = 0
+// on both sides gives σ_B = −σ_A, μ_B = −μ_A and, per collocation point (u,v):
+//   F(a) = F(b),   ∂_{n_A}F(a) = ∂_{n_B}F(b)
+// with F the side-averaged potential. Piecewise-constant panels, exact kernels
+// near, multipole (monopole + dipole) far.
+const SOLVER = {
+  g0: 0.45,          // uniform field above the ground sheet (downward)
+  groundY: -4.6,     // ground mass sheet
+  soft: 0.18,        // softening of the cube's mass points
+  core: 1e-4,        // edge core, in panel sizes: tiny, so each panel's field stays the gradient of its potential (a 0.3 core broke that by up to 90% near panels) while points exactly on an edge stay finite
+  Qinit: 0, Q: 0, kappa: 0, Cext: 0, balance: false, balanceFrac: 0, Qbal: 0, Qself: null,
+  seamMode: 'offset', // 'offset': Φ jumps by the solved period C · 'strict': the tunnel starts balanced, [Φ] = 0
+  C: 0,              // imposed potential offset Φ(A face) − Φ(B face)
+  nr: 6, nth: 16,    // panels per disc: nr rings × nth sectors
+  N: 0, sigma: null, mu: null, LU: null, piv: null,
+  geomKey: '', solveMs: 0, assembleMs: 0
+};
+let SOURCES = [];    // { p:[x,y,z], m }
+const PAN = { loc: [], cen: [], area: [], h: [] }; // local panel layout (shared by A and B)
+const PW = [null, null]; // world panel data per disc: {V: Float64Array, C: Float64Array}
+
+function buildPanelLayout() {
+  const { nr, nth } = SOLVER;
+  PAN.loc = []; PAN.cen = []; PAN.area = []; PAN.h = [];
+  const rk = (k) => R_PORTAL * Math.sin(0.5 * Math.PI * k / nr); // refined toward the rim
+  for (let k = 0; k < nr; k++) for (let j = 0; j < nth; j++) {
+    const t0 = 2 * Math.PI * j / nth, t1 = 2 * Math.PI * (j + 1) / nth, r0 = rk(k), r1 = rk(k + 1);
+    const poly = [[r0 * Math.cos(t0), r0 * Math.sin(t0)], [r1 * Math.cos(t0), r1 * Math.sin(t0)],
+                  [r1 * Math.cos(t1), r1 * Math.sin(t1)], [r0 * Math.cos(t1), r0 * Math.sin(t1)]];
+    // centroid + area (shoelace)
+    let A = 0, cx = 0, cy = 0;
+    for (let q = 0; q < 4; q++) {
+      const [x0, y0] = poly[q], [x1, y1] = poly[(q + 1) % 4], c = x0 * y1 - x1 * y0;
+      A += c; cx += (x0 + x1) * c; cy += (y0 + y1) * c;
+    }
+    A *= 0.5; cx /= 6 * A; cy /= 6 * A;
+    PAN.loc.push(poly); PAN.cen.push([cx, cy]); PAN.area.push(A); PAN.h.push(Math.sqrt(A));
+  }
+  SOLVER.N = PAN.loc.length;
+}
+
+function buildWorldPanels() {
+  const N = SOLVER.N;
+  for (let d = 0; d < 2; d++) {
+    const P = PORT[d], V = new Float64Array(N * 12), C = new Float64Array(N * 3);
+    for (let j = 0; j < N; j++) {
+      for (let q = 0; q < 4; q++) {
+        const [u, v] = PAN.loc[j][q];
+        for (let a = 0; a < 3; a++) V[12 * j + 3 * q + a] = P.o[a] + u * P.ex[a] + v * P.ey[a];
+      }
+      const [u, v] = PAN.cen[j];
+      for (let a = 0; a < 3; a++) C[3 * j + a] = P.o[a] + u * P.ex[a] + v * P.ey[a];
+    }
+    PW[d] = { V, C };
+  }
+  wasmSyncGeom();
+}
+
+// Kernel values of panel j on disc d at x: [S, ∇S, D, ∇D] (exact near, multipole far).
+const _KV = new Float64Array(12), _KO = new Array(8), _KX = [0, 0, 0];
+function panelKernel(d, j, x0, x1, x2, out) {
+  const W = PW[d], n = PORT[d].n, A = PAN.area[j];
+  const rx = x0 - W.C[3 * j], ry = x1 - W.C[3 * j + 1], rz = x2 - W.C[3 * j + 2];
+  const r2 = rx * rx + ry * ry + rz * rz, h = PAN.h[j];
+  if (r2 > 16 * h * h) {
+    const r = Math.sqrt(r2), ir3 = 1 / (r2 * r), rn = rx * n[0] + ry * n[1] + rz * n[2];
+    out[0] = A / r;
+    out[1] = -A * rx * ir3; out[2] = -A * ry * ir3; out[3] = -A * rz * ir3;
+    out[4] = A * rn * ir3;
+    const k5 = 3 * A * rn * ir3 / r2;
+    out[5] = A * n[0] * ir3 - k5 * rx; out[6] = A * n[1] * ir3 - k5 * ry; out[7] = A * n[2] * ir3 - k5 * rz;
+    return out;
+  }
+  for (let q = 0; q < 12; q++) _KV[q] = W.V[12 * j + q];
+  _KX[0] = x0; _KX[1] = x1; _KX[2] = x2;
+  panelExact(_KV, n, _KX, _KO, SOLVER.core * h);
+  if (r2 <= 9 * h * h) { for (let q = 0; q < 8; q++) out[q] = _KO[q]; return out; }
+  // 3h < r < 4h: blend exact and point forms smoothly (value and gradient), so the
+  // kernel, and the energy built from it, has no step where the two forms meet.
+  const r = Math.sqrt(r2), t = r / h - 3, w = 1 - t * t * (3 - 2 * t), dw = -6 * t * (1 - t) / h; // w: 1 → 0
+  const ir3 = 1 / (r2 * r), rn = rx * n[0] + ry * n[1] + rz * n[2], k5 = 3 * A * rn * ir3 / r2;
+  _KP2[0] = A / r; _KP2[1] = -A * rx * ir3; _KP2[2] = -A * ry * ir3; _KP2[3] = -A * rz * ir3;
+  _KP2[4] = A * rn * ir3; _KP2[5] = A * n[0] * ir3 - k5 * rx; _KP2[6] = A * n[1] * ir3 - k5 * ry; _KP2[7] = A * n[2] * ir3 - k5 * rz;
+  const ux = rx / r, uy = ry / r, uz = rz / r, dS = (_KO[0] - _KP2[0]) * dw, dD = (_KO[4] - _KP2[4]) * dw;
+  out[0] = w * _KO[0] + (1 - w) * _KP2[0];
+  out[1] = w * _KO[1] + (1 - w) * _KP2[1] + dS * ux; out[2] = w * _KO[2] + (1 - w) * _KP2[2] + dS * uy; out[3] = w * _KO[3] + (1 - w) * _KP2[3] + dS * uz;
+  out[4] = w * _KO[4] + (1 - w) * _KP2[4];
+  out[5] = w * _KO[5] + (1 - w) * _KP2[5] + dD * ux; out[6] = w * _KO[6] + (1 - w) * _KP2[6] + dD * uy; out[7] = w * _KO[7] + (1 - w) * _KP2[7] + dD * uz;
+  return out;
+}
+const _KP2 = new Float64Array(8);
+
+// Background potential Φ0 and its gradient: ground sheet + free-space masses.
+// skipSelf: leave out sources flagged self (the moving body's own mass).
+function phi0(x, y, z, grad, skipSelf) {
+  let phi = SOLVER.g0 * (y - SOLVER.groundY), gx = 0, gy = SOLVER.g0, gz = 0;
+  const s2 = SOLVER.soft * SOLVER.soft;
+  for (const s of SOURCES) {
+    if (skipSelf && s.self) continue;
+    const dx = x - s.p[0], dy = y - s.p[1], dz = z - s.p[2];
+    const r2 = dx * dx + dy * dy + dz * dz + s2, r = Math.sqrt(r2);
+    phi -= s.m / r;
+    const f = s.m / (r2 * r);
+    gx += f * dx; gy += f * dy; gz += f * dz;
+  }
+  if (grad) { grad[0] = gx; grad[1] = gy; grad[2] = gz; }
+  return phi;
+}
+
+function luFactor(M, n) {
+  const piv = new Int32Array(n);
+  for (let i = 0; i < n; i++) piv[i] = i;
+  for (let k = 0; k < n; k++) {
+    let p = k, best = Math.abs(M[k * n + k]);
+    for (let i = k + 1; i < n; i++) { const v = Math.abs(M[i * n + k]); if (v > best) { best = v; p = i; } }
+    if (p !== k) {
+      for (let c = 0; c < n; c++) { const t = M[k * n + c]; M[k * n + c] = M[p * n + c]; M[p * n + c] = t; }
+      const t = piv[k]; piv[k] = piv[p]; piv[p] = t;
+    }
+    const d = M[k * n + k];
+    for (let i = k + 1; i < n; i++) {
+      const f = (M[i * n + k] /= d);
+      if (f !== 0) for (let c = k + 1; c < n; c++) M[i * n + c] -= f * M[k * n + c];
+    }
+  }
+  return piv;
+}
+function luSolve(M, piv, n, b) {
+  const x = new Float64Array(n);
+  for (let i = 0; i < n; i++) x[i] = b[piv[i]];
+  for (let i = 0; i < n; i++) { let s = x[i]; for (let c = 0; c < i; c++) s -= M[i * n + c] * x[c]; x[i] = s; }
+  for (let i = n - 1; i >= 0; i--) { let s = x[i]; for (let c = i + 1; c < n; c++) s -= M[i * n + c] * x[c]; x[i] = s / M[i * n + i]; }
+  return x;
+}
+
+// Collocation point of panel i on disc d.
+function colloc(d, i) { const C = PW[d].C; return [C[3 * i], C[3 * i + 1], C[3 * i + 2]]; }
+
+const SELF = { key: '', S: null, Dn: null };
+// Assemble + factor the seam system for the current portal frames.
+function assembleSeam() {
+  const t0 = performance.now();
+  if (PAN.loc.length !== SOLVER.nr * SOLVER.nth) buildPanelLayout();
+  buildWorldPanels();
+  // unknowns: σ (N), μ (N), and the potential period C around the handle.
+  // Extra row: Gauss's law for mouth A, −Σ σ_j A_j = Q (the flux trapped in the handle).
+  const N = SOLVER.N, n2 = 2 * N, n3 = n2 + 1, M = new Float64Array(n3 * n3);
+  const nA = PORT[0].n, nB = PORT[1].n;
+  const kAa = new Array(8), kBa = new Array(8), kAb = new Array(8), kBb = new Array(8);
+  // A disc's interaction with itself is unchanged by rigid motion, and identical for
+  // A and B (same local layout): compute it once per resolution.
+  const selfKey = SOLVER.nr + 'x' + SOLVER.nth + ':' + SOLVER.core;
+  if (SELF.key !== selfKey) {
+    // computed in a fixed canonical frame (it is invariant under rigid motion)
+    const saved = { o: PORT[0].o, n: PORT[0].n, ex: PORT[0].ex, ey: PORT[0].ey };
+    Object.assign(PORT[0], { o: [0, 0, 0], n: [0, 0, 1], ex: [1, 0, 0], ey: [0, 1, 0] });
+    buildWorldPanels();
+    SELF.S = new Float64Array(N * N); SELF.Dn = new Float64Array(N * N);
+    for (let i = 0; i < N; i++) { const a = colloc(0, i); for (let j = 0; j < N; j++) {
+      panelKernel(0, j, a[0], a[1], a[2], kAa);
+      SELF.S[i * N + j] = kAa[0]; SELF.Dn[i * N + j] = kAa[7];
+    } }
+    SELF.key = selfKey;
+    Object.assign(PORT[0], saved);
+    buildWorldPanels();
+  }
+  for (let i = 0; i < N; i++) {
+    const a = colloc(0, i), b = colloc(1, i);
+    for (let j = 0; j < N; j++) {
+      kAa[0] = SELF.S[i * N + j]; kBb[0] = kAa[0];
+      panelKernel(1, j, a[0], a[1], a[2], kBa);
+      panelKernel(0, j, b[0], b[1], b[2], kAb);
+      // a lies on A's plane: its own disc's D and ∂_n S vanish (principal value)
+      // E1: F(a) − F(b) = 0
+      M[i * n3 + j] = (kAa[0] - kBa[0]) - (kAb[0] - kBb[0]);
+      M[i * n3 + N + j] = (0 - kBa[4]) - (kAb[4] - 0);
+      // E2: n_A·∇F(a) − n_B·∇F(b) = 0
+      const dSa = -(kBa[1] * nA[0] + kBa[2] * nA[1] + kBa[3] * nA[2]);
+      const dSb = (kAb[1] * nB[0] + kAb[2] * nB[1] + kAb[3] * nB[2]);
+      M[(N + i) * n3 + j] = dSa - dSb;
+      const selfDn = SELF.Dn[i * N + j];
+      const dDa = selfDn - (kBa[5] * nA[0] + kBa[6] * nA[1] + kBa[7] * nA[2]);
+      const dDb = (kAb[5] * nB[0] + kAb[6] * nB[1] + kAb[7] * nB[2]) - selfDn;
+      M[(N + i) * n3 + N + j] = dDa - dDb;
+    }
+  }
+  for (let i = 0; i < N; i++) M[i * n3 + n2] = -1;           // E1: F(a) − F(b) − C = 0
+  for (let j = 0; j < N; j++) M[n2 * n3 + j] = -PAN.area[j];  // Gauss: mouth A's effective mass
+  SOLVER.piv = luFactor(M, n3);
+  SOLVER.LU = M;
+  SOLVER.assembleMs = performance.now() - t0;
+}
+
+// Solve the layer densities for the current sources (cheap once factored).
+function solveSeam() {
+  const t0 = performance.now();
+  const key = [PORT[0].o, PORT[0].n, PORT[0].ex, PORT[1].o, PORT[1].n, PORT[1].ex, SOLVER.nr, SOLVER.nth].flat().map(v => v.toFixed(6)).join(',');
+  if (key !== SOLVER.geomKey || !SOLVER.LU) { assembleSeam(); SOLVER.geomKey = key; }
+  const N = SOLVER.N, n2 = 2 * N, n3 = n2 + 1, rhs = new Float64Array(n3);
+  const nA = PORT[0].n, nB = PORT[1].n, ga = [0, 0, 0], gb = [0, 0, 0];
+  // Nothing is imposed on the potential offset C. The field equations with the
+  // seam conditions leave one free constant on a handle: the gravitational flux Q
+  // threading it (mouth A looks like a mass Q, mouth B like −Q). Gauss's law makes
+  // Q a conserved quantity that changes only when mass passes through a mouth, so
+  // Q is the state and C = ∮g·dl around the handle comes out of the solve.
+  const fillRhs = (out, Q) => {
+    for (let i = 0; i < N; i++) {
+      const a = colloc(0, i), b = colloc(1, i);
+      out[i] = -(phi0(a[0], a[1], a[2], ga) - phi0(b[0], b[1], b[2], gb));
+      out[N + i] = -((ga[0] * nA[0] + ga[1] * nA[1] + ga[2] * nA[2]) - (gb[0] * nB[0] + gb[1] * nB[1] + gb[2] * nB[2]));
+    }
+    out[n2] = Q;
+  };
+  if (SOLVER.kappaKey !== SOLVER.geomKey) { // C per unit trapped flux (the handle's "capacitance")
+    const e = new Float64Array(n3); e[n2] = 1;
+    const zq = luSolve(SOLVER.LU, SOLVER.piv, n3, e);
+    SOLVER.kappa = zq[n2]; SOLVER.sigQ = zq.slice(0, N); SOLVER.muQ = zq.slice(N, n2);
+    SOLVER.kappaKey = SOLVER.geomKey;
+  }
+  const extSig = SOLVER.geomKey + '|' + SOLVER.Qinit.toFixed(9) + '|' + SOURCES.filter(s => !s.self).map(s => s.m.toFixed(7)).join(',');
+  if (SOLVER.extKey !== extSig || SOLVER.balance) {
+    // response to everything except the moving body (ground field + initial flux)
+    const saved = SOURCES; SOURCES = saved.filter(s => !s.self);
+    const re = new Float64Array(n3);
+    fillRhs(re, 0);
+    if (SOLVER.balance) { // starting flux: a chosen fraction of the flux that makes C = 0 now
+      const z0 = luSolve(SOLVER.LU, SOLVER.piv, n3, re.slice());
+      SOLVER.Qbal = -z0[n2] / SOLVER.kappa;
+      SOLVER.Qinit = SOLVER.balanceFrac * SOLVER.Qbal; SOLVER.balance = false;
+    }
+    re[n2] = SOLVER.Qinit;
+    SOURCES = saved;
+    const ze = luSolve(SOLVER.LU, SOLVER.piv, n3, re);
+    SOLVER.sigmaExt = ze.subarray(0, N); SOLVER.muExt = ze.subarray(N, n2); SOLVER.Cext = ze[n2];
+    SOLVER.extKey = SOLVER.geomKey + '|' + SOLVER.Qinit.toFixed(9) + '|' + SOURCES.filter(s => !s.self).map(s => s.m.toFixed(7)).join(',');
+  }
+  SOLVER.Q = SOLVER.Qinit + (SOLVER.Qself ? SOLVER.Qself() : 0);
+  fillRhs(rhs, SOLVER.Q);
+  const z = luSolve(SOLVER.LU, SOLVER.piv, n3, rhs);
+  SOLVER.sigma = z.subarray(0, N); SOLVER.mu = z.subarray(N, n2); SOLVER.C = z[n2]; SOLVER.solveId = (SOLVER.solveId || 0) + 1;
+  buildMultipoles();
+  SOLVER.solveMs = performance.now() - t0;
+}
+
+// Per-disc multipole (monopole + dipole + quadrupole about the disc centre) of
+// the layers, for points far from that disc.
+const MP = [null, null];
+function buildMultipoles() {
+  const N = SOLVER.N, sg = SOLVER.sigma, mu = SOLVER.mu;
+  for (let d = 0; d < 2; d++) {
+    const sgn = d === 0 ? 1 : -1, o = PORT[d].o, n = PORT[d].n, C = PW[d].C;
+    let Q = 0; const P = [0, 0, 0], T = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+    for (let j = 0; j < N; j++) {
+      const w = sgn * sg[j] * PAN.area[j], pm = sgn * mu[j] * PAN.area[j];
+      const dx = [C[3 * j] - o[0], C[3 * j + 1] - o[1], C[3 * j + 2] - o[2]];
+      const d2 = dx[0] * dx[0] + dx[1] * dx[1] + dx[2] * dx[2];
+      Q += w;
+      for (let a = 0; a < 3; a++) P[a] += w * dx[a] + pm * n[a];
+      for (let a = 0; a < 3; a++) for (let c = 0; c < 3; c++) {
+        T[3 * a + c] += w * (3 * dx[a] * dx[c] - (a === c ? d2 : 0)) + 3 * pm * (n[a] * dx[c] + n[c] * dx[a]);
+      }
+    }
+    MP[d] = { Q, P, T };
+  }
+  wasmSyncLayers();
+}
+const MP_FAR = 2.6 * R_PORTAL;
+
+// ---- WebAssembly copy of layerAccum (source: wasm/layer.ts, built with AssemblyScript) ----
+// The same arithmetic compiled ahead of time; the browser turns it into native code as
+// the page loads. It starts asynchronously; until then (or where WebAssembly is missing)
+// the JavaScript version below runs. Panel geometry and the solved layers are copied
+// into its memory whenever they change.
+const WASM_LA = { ex: null, F: null, L: null, geo: false, pw0: null, pw1: null, sg: null, mu: null, fr: new Float64Array(12) };
+(function initWasmLayer() {
+  if (typeof WebAssembly === 'undefined' || typeof atob === 'undefined' || typeof WASM_LAYER_B64 === 'undefined' || !WASM_LAYER_B64) return;
+  try {
+    const bytes = Uint8Array.from(atob(WASM_LAYER_B64), c => c.charCodeAt(0));
+    WebAssembly.instantiate(bytes, { env: { abort() {} } }).then(({ instance }) => {
+      const ex = instance.exports, MAXN = ex.maxN(), size = ex.SIZE.value;
+      const base = (ex.heapBase() + 15) & ~15, need = base + 8 * size, have = ex.memory.buffer.byteLength;
+      if (need > have) ex.memory.grow(Math.ceil((need - have) / 65536));
+      ex.setBase(base);
+      const A = 64;
+      WASM_LA.L = { MAXN, OUT: 56, AREA: A, HH: A + MAXN, SG0: A + 2 * MAXN, MU0: A + 3 * MAXN, SG1: A + 4 * MAXN, MU1: A + 5 * MAXN, CC: A + 6 * MAXN, VV: A + 12 * MAXN };
+      WASM_LA.F = new Float64Array(ex.memory.buffer, base, size);
+      WASM_LA.ex = ex;
+      if (PW[0]) wasmSyncGeom();
+      if (SOLVER.sigma && WASM_LA.geo) wasmSyncLayers();
+    }).catch(() => {});
+  } catch (e) {}
+})();
+function wasmFramesSame() {
+  const f = WASM_LA.fr;
+  for (let d = 0; d < 2; d++) {
+    const n = PORT[d].n, o = PORT[d].o, k = 6 * d;
+    if (n[0] !== f[k] || n[1] !== f[k + 1] || n[2] !== f[k + 2] || o[0] !== f[k + 3] || o[1] !== f[k + 4] || o[2] !== f[k + 5]) return false;
+  }
+  return WASM_LA.F[1] === SOLVER.core;
+}
+function wasmSyncGeom() {
+  WASM_LA.geo = false;
+  const F = WASM_LA.F, L = WASM_LA.L, N = SOLVER.N;
+  if (!F || !PW[0] || !PW[1] || N > L.MAXN) return;
+  F[0] = N; F[1] = SOLVER.core; F[2] = MP_FAR * MP_FAR;
+  for (let d = 0; d < 2; d++) {
+    const hb = 8 + 24 * d, n = PORT[d].n, o = PORT[d].o;
+    for (let a = 0; a < 3; a++) { F[hb + a] = n[a]; F[hb + 3 + a] = o[a]; WASM_LA.fr[6 * d + a] = n[a]; WASM_LA.fr[6 * d + 3 + a] = o[a]; }
+    F.set(PW[d].C.subarray(0, 3 * N), L.CC + 3 * L.MAXN * d);
+    F.set(PW[d].V.subarray(0, 12 * N), L.VV + 12 * L.MAXN * d);
+  }
+  for (let j = 0; j < N; j++) { F[L.AREA + j] = PAN.area[j]; F[L.HH + j] = PAN.h[j]; }
+  WASM_LA.pw0 = PW[0]; WASM_LA.pw1 = PW[1];
+  WASM_LA.sg = WASM_LA.mu = null; // slot 0 must be refreshed for the new geometry's solve
+  WASM_LA.geo = true;
+}
+function wasmSyncLayers() {
+  const F = WASM_LA.F, L = WASM_LA.L, N = SOLVER.N;
+  if (!F || !WASM_LA.geo || !SOLVER.sigma) return;
+  for (let j = 0; j < N; j++) { F[L.SG0 + j] = SOLVER.sigma[j]; F[L.MU0 + j] = SOLVER.mu[j]; }
+  for (let d = 0; d < 2; d++) {
+    const hb = 8 + 24 * d, M = MP[d];
+    F[hb + 19] = M ? 1 : 0;
+    if (!M) continue;
+    F[hb + 6] = M.Q; for (let a = 0; a < 3; a++) F[hb + 7 + a] = M.P[a]; for (let a = 0; a < 9; a++) F[hb + 10 + a] = M.T[a];
+  }
+  WASM_LA.sg = SOLVER.sigma; WASM_LA.mu = SOLVER.mu;
+}
+
+// Accumulate the layer potential and ∇Φ at x into acc = [Φ, ∂x, ∂y, ∂z].
+const _KP = new Array(8);
+// ---- forces on the block as the exact gradient of its energy ----
+// The block's cells are smoothed (Plummer) blobs; the seam is solved from their
+// smoothed field and read back at the cell centres, which keeps the potential
+// continuous through the seam. That response is not exactly reciprocal (A on B differs
+// from B on A by a few % near a mouth), so "mass × field at the centre" is not the
+// gradient of the energy there and the motion would not conserve it. Instead each
+// cell feels −∂U/∂x_k of the energy U the ledger uses:
+//   U = Σ m Φ_ext(x) + ½ Eᵀ z_b + direct pairs,  E = Σ m e(x_k) + Q_b ĉ,  z_b = M⁻¹ r_b
+//   ∂U/∂x_k = m_k[∇Φ_ext + ½∇Φ_b](x_k) + ½ λᵀ ∂r_b/∂x_k + direct,  λ = M⁻ᵀ E
+// (one extra back-substitution per solve). For a reciprocal response this is m·g.
+function luSolveT(M, piv, n, b) { // solves Mᵀ x = b for P M = L U
+  const y = new Float64Array(n);
+  for (let i = 0; i < n; i++) { let t = b[i]; for (let c = 0; c < i; c++) t -= M[c * n + i] * y[c]; y[i] = t / M[i * n + i]; }
+  for (let i = n - 1; i >= 0; i--) { let t = y[i]; for (let c = i + 1; c < n; c++) t -= M[c * n + i] * y[c]; y[i] = t; }
+  const x = new Float64Array(n); for (let i = 0; i < n; i++) x[piv[i]] = y[i];
+  return x;
+}
+const ADJ = { id: -1, lam: null, ds: null, dm: null };
+function adjointLambda() {
+  if (ADJ.id === SOLVER.solveId) return ADJ;
+  const N = SOLVER.N, n2 = 2 * N, n3 = n2 + 1, E = new Float64Array(n3), K = new Array(8);
+  for (const src of SOURCES) {
+    if (!src.self) continue;
+    for (let d = 0; d < 2; d++) { const sg = d === 0 ? 1 : -1;
+      for (let j = 0; j < N; j++) { panelKernel(d, j, src.p[0], src.p[1], src.p[2], K); E[j] += src.m * sg * K[0]; E[N + j] += src.m * sg * K[4]; } }
+  }
+  E[n2] = SOLVER.Q - SOLVER.Qinit;
+  ADJ.lam = luSolveT(SOLVER.LU, SOLVER.piv, n3, E);
+  ADJ.ds = new Float64Array(N); ADJ.dm = new Float64Array(N);
+  for (let j = 0; j < N; j++) { ADJ.ds[j] = SOLVER.sigma[j] - SOLVER.sigmaExt[j]; ADJ.dm[j] = SOLVER.mu[j] - SOLVER.muExt[j]; }
+  ADJ.id = SOLVER.solveId;
+  return ADJ;
+}
+// Acceleration of the block's cell k: −(1/m_k) ∂U/∂x_k.
+function cellField(k, out) {
+  const A = adjointLambda(), N = SOLVER.N, src = SOURCES[k], x = src.p, s2 = SOLVER.soft * SOLVER.soft;
+  const acc = [0, 0, SOLVER.g0, 0], ab = [0, 0, 0, 0];
+  layerAccum(x[0], x[1], x[2], acc, SOLVER.sigmaExt, SOLVER.muExt);
+  layerAccum(x[0], x[1], x[2], ab, A.ds, A.dm);
+  let gx = acc[1] + 0.5 * ab[1], gy = acc[2] + 0.5 * ab[2], gz = acc[3] + 0.5 * ab[3];
+  // ½ λᵀ ∂r/∂x for a unit source at x (Plummer potential φ = −1/√(r² + s²))
+  const nA = PORT[0].n, nB = PORT[1].n, lam = A.lam;
+  const add = (p, n, wPhi, wDn, sign) => {
+    const dx = p[0] - x[0], dy = p[1] - x[1], dz = p[2] - x[2], r2 = dx * dx + dy * dy + dz * dz + s2, ir = 1 / Math.sqrt(r2), ir3 = ir * ir * ir, ir5 = ir3 * ir * ir;
+    const dn = dx * n[0] + dy * n[1] + dz * n[2];
+    gx += 0.5 * sign * (wPhi * dx * ir3 + wDn * (n[0] * ir3 - 3 * dx * dn * ir5));
+    gy += 0.5 * sign * (wPhi * dy * ir3 + wDn * (n[1] * ir3 - 3 * dy * dn * ir5));
+    gz += 0.5 * sign * (wPhi * dz * ir3 + wDn * (n[2] * ir3 - 3 * dz * dn * ir5));
+  };
+  for (let i = 0; i < N; i++) { add(colloc(0, i), nA, lam[i], lam[N + i], 1); add(colloc(1, i), nB, lam[i], lam[N + i], -1); }
+  for (let l = 0; l < SOURCES.length; l++) {
+    if (l === k) continue;
+    const o = SOURCES[l], dx = x[0] - o.p[0], dy = x[1] - o.p[1], dz = x[2] - o.p[2], r2 = dx * dx + dy * dy + dz * dz + s2, f = o.m / (r2 * Math.sqrt(r2));
+    gx += f * dx; gy += f * dy; gz += f * dz;
+  }
+  out[0] = -gx; out[1] = -gy; out[2] = -gz;
+  return out;
+}
+function layerAccum(x, y, z, acc, sg, mu, onlyDisc) {
+  const N = SOLVER.N;
+  if (WASM_LA.geo && PW[0] === WASM_LA.pw0 && PW[1] === WASM_LA.pw1 && wasmFramesSame()) {
+    const F = WASM_LA.F, L = WASM_LA.L;
+    let slot = 0;
+    if (sg !== WASM_LA.sg || mu !== WASM_LA.mu) { slot = 1; for (let j = 0; j < N; j++) { F[L.SG1 + j] = sg[j]; F[L.MU1 + j] = mu[j]; } }
+    WASM_LA.ex.layerAccum(x, y, z, slot, sg === SOLVER.sigma ? 1 : 0, onlyDisc === undefined ? -1 : onlyDisc);
+    acc[0] += F[L.OUT]; acc[1] += F[L.OUT + 1]; acc[2] += F[L.OUT + 2]; acc[3] += F[L.OUT + 3];
+    return;
+  }
+  for (let d = 0; d < 2; d++) {
+    if (onlyDisc !== undefined && onlyDisc !== d) continue;
+    const sgn = d === 0 ? 1 : -1, o = PORT[d].o, n = PORT[d].n, C = PW[d].C;
+    const ox = x - o[0], oy = y - o[1], oz = z - o[2], ro2 = ox * ox + oy * oy + oz * oz;
+    if (MP[d] && sg === SOLVER.sigma && ro2 > MP_FAR * MP_FAR) {
+      const { Q, P, T } = MP[d], r = Math.sqrt(ro2), ir = 1 / r, ir3 = ir * ir * ir, ir5 = ir3 * ir * ir, ir7 = ir5 * ir * ir;
+      const Pr = P[0] * ox + P[1] * oy + P[2] * oz;
+      const Tr0 = T[0] * ox + T[1] * oy + T[2] * oz, Tr1 = T[3] * ox + T[4] * oy + T[5] * oz, Tr2 = T[6] * ox + T[7] * oy + T[8] * oz;
+      const rTr = ox * Tr0 + oy * Tr1 + oz * Tr2;
+      acc[0] += Q * ir + Pr * ir3 + 0.5 * rTr * ir5;
+      acc[1] += -Q * ox * ir3 + P[0] * ir3 - 3 * Pr * ox * ir5 + Tr0 * ir5 - 2.5 * rTr * ox * ir7;
+      acc[2] += -Q * oy * ir3 + P[1] * ir3 - 3 * Pr * oy * ir5 + Tr1 * ir5 - 2.5 * rTr * oy * ir7;
+      acc[3] += -Q * oz * ir3 + P[2] * ir3 - 3 * Pr * oz * ir5 + Tr2 * ir5 - 2.5 * rTr * oz * ir7;
+      continue;
+    }
+    for (let j = 0; j < N; j++) {
+      const s = sgn * sg[j], m = sgn * mu[j];
+      const rx = x - C[3 * j], ry = y - C[3 * j + 1], rz = z - C[3 * j + 2];
+      const r2 = rx * rx + ry * ry + rz * rz, h = PAN.h[j];
+      if (r2 > 9 * h * h) {
+        const A = PAN.area[j], r = Math.sqrt(r2), ir3 = 1 / (r2 * r), rn = rx * n[0] + ry * n[1] + rz * n[2];
+        const sA = s * A, mA = m * A, k5 = 3 * mA * rn * ir3 / r2;
+        acc[0] += sA / r + mA * rn * ir3;
+        acc[1] += -sA * rx * ir3 + mA * n[0] * ir3 - k5 * rx;
+        acc[2] += -sA * ry * ir3 + mA * n[1] * ir3 - k5 * ry;
+        acc[3] += -sA * rz * ir3 + mA * n[2] * ir3 - k5 * rz;
+      } else {
+        panelKernel(d, j, x, y, z, _KP);
+        acc[0] += s * _KP[0] + m * _KP[4];
+        acc[1] += s * _KP[1] + m * _KP[5]; acc[2] += s * _KP[2] + m * _KP[6]; acc[3] += s * _KP[3] + m * _KP[7];
+      }
+    }
+  }
+}
+
+// Total potential and field g = −∇Φ at x (chart point). Returns |g|.
+// excludeFree: drop the masses' own free-space field (for their own motion).
+const _G0 = [0, 0, 0], _ACC = [0, 0, 0, 0];
+function fieldAt(x, y, z, out, phiOut, excludeFree) {
+  _ACC[0] = phi0(x, y, z, _G0, excludeFree); _ACC[1] = _G0[0]; _ACC[2] = _G0[1]; _ACC[3] = _G0[2];
+  if (SOLVER.sigma) layerAccum(x, y, z, _ACC, SOLVER.sigma, SOLVER.mu);
+  out[0] = -_ACC[1]; out[1] = -_ACC[2]; out[2] = -_ACC[3];
+  if (phiOut) phiOut[0] = _ACC[0];
+  return Math.sqrt(_ACC[1] * _ACC[1] + _ACC[2] * _ACC[2] + _ACC[3] * _ACC[3]);
+}
+
+// Potential step across the seam for a body crossing at (u, v) of mouth `portal`
+// with direction sign sigma (as moveAlong records it): Φ just after − Φ just before.
+function seamJumpE(portal, u, v, sigma, QhBefore, QhAfter) {
+  const e = 1e-5, pin = [0, 0, 0], pout = [0, 0, 0], P = PORT[portal], Q = PORT[1 - portal];
+  discPoint(portal, u, v, pin); discPoint(1 - portal, u, v, pout);
+  const a = [pin[0] - sigma * e * P.n[0], pin[1] - sigma * e * P.n[1], pin[2] - sigma * e * P.n[2]];
+  const b = [pout[0] + sigma * e * Q.n[0], pout[1] + sigma * e * Q.n[1], pout[2] + sigma * e * Q.n[2]];
+  return specificEnergy(b, 0, QhAfter) - specificEnergy(a, 0, QhBefore);
+}
+function seamJump(portal, u, v, sigma, useExt) {
+  const e = 1e-5, pin = [0, 0, 0], pout = [0, 0, 0], g = [0, 0, 0], f1 = [0], f2 = [0];
+  const P = PORT[portal], Q = PORT[1 - portal];
+  discPoint(portal, u, v, pin); discPoint(1 - portal, u, v, pout);
+  const f = useExt ? fieldExt : fieldAt;
+  f(pin[0] - sigma * e * P.n[0], pin[1] - sigma * e * P.n[1], pin[2] - sigma * e * P.n[2], g, f1);
+  f(pout[0] + sigma * e * Q.n[0], pout[1] + sigma * e * Q.n[1], pout[2] + sigma * e * Q.n[2], g, f2);
+  return f2[0] - f1[0];
+}
+
+// Load on each mouth's structure from the moving body's own field. The layers
+// that body induces on disc d pull on the body with m·g_d; momentum balance puts
+// the reaction −m·g_d on that mouth. (Loads from the external field come from
+// the ext layers, which are zero for the offset seam: the uniform field alone
+// does not push on the portals.)
+function rimLoads() {
+  const N = SOLVER.N, ds = new Float64Array(N), dm = new Float64Array(N), out = [[0, 0, 0], [0, 0, 0]];
+  if (!SOLVER.sigmaExt) return out;
+  for (let j = 0; j < N; j++) { ds[j] = SOLVER.sigma[j] - SOLVER.sigmaExt[j]; dm[j] = SOLVER.mu[j] - SOLVER.muExt[j]; }
+  for (const s of SOURCES) {
+    if (!s.self) continue;
+    for (let d = 0; d < 2; d++) {
+      const acc = [0, 0, 0, 0];
+      layerAccum(s.p[0], s.p[1], s.p[2], acc, ds, dm, d);
+      for (let a = 0; a < 3; a++) out[d][a] += s.m * acc[1 + a]; // −m·g_d = +m·∇Φ_d
+    }
+  }
+  return out;
+}
+// Load on each mouth from the external field acting on its ext layers (effective mass −σA, dipole −μA n).
+function extLoads() {
+  const out = [[0, 0, 0], [0, 0, 0]];
+  if (!SOLVER.sigmaExt) return out;
+  const gA = [0, 0, 0], N = SOLVER.N;
+  for (let d = 0; d < 2; d++) {
+    const sgn = d === 0 ? 1 : -1, C = PW[d].C;
+    for (let j = 0; j < N; j++) {
+      const mEff = -sgn * SOLVER.sigmaExt[j] * PAN.area[j];
+      phi0(C[3 * j], C[3 * j + 1], C[3 * j + 2], gA, true);
+      for (let a = 0; a < 3; a++) out[d][a] += -mEff * gA[a];
+    }
+  }
+  return out;
+}
+
+// Field on a test mass: ground sheet + the layers that field induces (no self-field).
+function fieldExt(x, y, z, out, phiOut) {
+  const gg = [0, 0, 0], acc = [phi0(x, y, z, gg, true), gg[0], gg[1], gg[2]];
+  if (SOLVER.sigmaExt) layerAccum(x, y, z, acc, SOLVER.sigmaExt, SOLVER.muExt);
+  out[0] = -acc[1]; out[1] = -acc[2]; out[2] = -acc[3];
+  if (phiOut) phiOut[0] = acc[0];
+  return Math.hypot(acc[1], acc[2], acc[3]);
+}
+
+// Energy per unit mass of a test mass at x moving at speed v, whose own mass is
+// among SOURCES: ½v² + Φ_ext(x) + ½ Φ_self,induced(x) (Green's-function symmetry).
+// Energy per unit mass of the block. Fields it did not make (ground, initial flux)
+// count in full; the flux it threaded on earlier laps (Qh) is now a fixed property
+// of the handle and also counts in full; the response to the body itself counts ½.
+function specificEnergy(x, v2, Qh) {
+  if (Qh === undefined) Qh = SOLVER.Qblk || 0;
+  const N = SOLVER.N, acc = [phi0(x[0], x[1], x[2], null, true), 0, 0, 0];
+  const se = new Float64Array(N), me = new Float64Array(N);
+  for (let j = 0; j < N; j++) { se[j] = SOLVER.sigmaExt[j] + Qh * SOLVER.sigQ[j]; me[j] = SOLVER.muExt[j] + Qh * SOLVER.muQ[j]; }
+  layerAccum(x[0], x[1], x[2], acc, se, me);
+  const ds = new Float64Array(N), dm = new Float64Array(N);
+  for (let j = 0; j < N; j++) { ds[j] = SOLVER.sigma[j] - se[j]; dm[j] = SOLVER.mu[j] - me[j]; }
+  const accS = [0, 0, 0, 0];
+  layerAccum(x[0], x[1], x[2], accS, ds, dm);
+  return 0.5 * v2 + acc[0] + 0.5 * accS[0];
+}
+
+// Same masses and ground field, no topology (the mouths do nothing).
+function fieldFree(x, y, z, out, phiOut) {
+  const phi = phi0(x, y, z, _G0);
+  out[0] = -_G0[0]; out[1] = -_G0[1]; out[2] = -_G0[2];
+  if (phiOut) phiOut[0] = phi;
+  return Math.hypot(_G0[0], _G0[1], _G0[2]);
+}
+
+// Seam check at points that are NOT collocation points: jumps of Φ, of the
+// normal field g·n (flux) and of the tangential field across the glued seam.
+// Φ is relative to g0·R, fields relative to g0.
+function seamResidual(nSamples) {
+  const res = { phi: 0, gn: 0, gt: 0, freePhi: 0, freeGn: 0, freeGt: 0, collocPhi: 0, collocGn: 0 };
+  const eps = 1e-5, pA = [0, 0, 0], pB = [0, 0, 0], g1 = [0, 0, 0], g2 = [0, 0, 0], p1 = [0], p2 = [0];
+  const A = PORT[0], B = PORT[1], sP = SOLVER.g0 * R_PORTAL, sG = SOLVER.g0;
+  for (let i = 0; i < nSamples; i++) {
+    const r = 0.8 * R_PORTAL * Math.sqrt((i + 0.37) / nSamples), th = i * 2.399963 + 0.4;
+    discPoint(0, r * Math.cos(th), r * Math.sin(th), pA); discPoint(1, r * Math.cos(th), r * Math.sin(th), pB);
+    for (const side of [-1, 1]) for (const free of [false, true]) {
+      const f = free ? fieldFree : fieldAt;
+      f(pA[0] + side * eps * A.n[0], pA[1] + side * eps * A.n[1], pA[2] + side * eps * A.n[2], g1, p1);
+      f(pB[0] - side * eps * B.n[0], pB[1] - side * eps * B.n[1], pB[2] - side * eps * B.n[2], g2, p2);
+      mapDir(0, g1[0], g1[1], g1[2], g1);
+      const jx = g2[0] - g1[0], jy = g2[1] - g1[1], jz = g2[2] - g1[2];
+      const jn = jx * B.n[0] + jy * B.n[1] + jz * B.n[2];
+      const jt = Math.hypot(jx - jn * B.n[0], jy - jn * B.n[1], jz - jn * B.n[2]);
+      const dphi = Math.abs(p1[0] - p2[0] - SOLVER.C) / sP;
+      if (free) { res.freePhi = Math.max(res.freePhi, dphi); res.freeGn = Math.max(res.freeGn, Math.abs(jn) / sG); res.freeGt = Math.max(res.freeGt, jt / sG); }
+      else { res.phi = Math.max(res.phi, dphi); res.gn = Math.max(res.gn, Math.abs(jn) / sG); res.gt = Math.max(res.gt, jt / sG); }
+    }
+  }
+  for (let i = 0; i < SOLVER.N; i += 7) {
+    const a = colloc(0, i), b = colloc(1, i);
+    fieldAt(a[0] - eps * A.n[0], a[1] - eps * A.n[1], a[2] - eps * A.n[2], g1, p1);
+    fieldAt(b[0] + eps * B.n[0], b[1] + eps * B.n[1], b[2] + eps * B.n[2], g2, p2);
+    res.collocPhi = Math.max(res.collocPhi, Math.abs(p1[0] - p2[0] - SOLVER.C) / sP);
+    const gna = -(g1[0] * A.n[0] + g1[1] * A.n[1] + g1[2] * A.n[2]), gnb = -(g2[0] * B.n[0] + g2[1] * B.n[1] + g2[2] * B.n[2]);
+    res.collocGn = Math.max(res.collocGn, Math.abs(gna - gnb) / sG);
+  }
+  return res;
+}
+
+// Net flux of g through mouth A (positive along +n_A), split by sign.
+function fluxSplit(nSamples) {
+  const p = [0, 0, 0], g = [0, 0, 0], A = PORT[0];
+  let pos = 0, neg = 0;
+  const area = Math.PI * R_PORTAL * R_PORTAL / nSamples;
+  for (let i = 0; i < nSamples; i++) {
+    const r = R_PORTAL * Math.sqrt((i + 0.5) / nSamples), th = i * 2.399963;
+    discPoint(0, r * Math.cos(th), r * Math.sin(th), p);
+    fieldAt(p[0] - 1e-5 * A.n[0], p[1] - 1e-5 * A.n[1], p[2] - 1e-5 * A.n[2], g);
+    const f = (g[0] * A.n[0] + g[1] * A.n[1] + g[2] * A.n[2]) * area;
+    if (f > 0) pos += f; else neg += f;
+  }
+  return { pos, neg };
+}
+
+// Distance to the nearest mouth disc (for adaptive steps).
+const _DL = [0, 0, 0];
+function distToDiscs(x, y, z) {
+  let d = Infinity;
+  for (let i = 0; i < 2; i++) {
+    toLocal(i, x, y, z, _DL);
+    const rho = Math.hypot(_DL[0], _DL[1]);
+    d = Math.min(d, rho <= R_PORTAL ? Math.abs(_DL[2]) : Math.hypot(rho - R_PORTAL, _DL[2]));
+  }
+  return d;
+}
+
+// Move p along unit d by len on the manifold, teleporting through mouths.
+// rec (optional) collects crossings {portal, u, v, sigma}.
+function moveAlong(p, d, len, rec) {
+  let rem = len, n = 0, skip = -1;
+  for (let it = 0; it < 8; it++) {
+    const hi = firstCrossing(p[0], p[1], p[2], d[0], d[1], d[2], rem, skip);
+    if (hi < 0) { p[0] += d[0] * rem; p[1] += d[1] * rem; p[2] += d[2] * rem; return n; }
+    const P = PORT[hi];
+    const sigma = (d[0] * P.n[0] + d[1] * P.n[1] + d[2] * P.n[2]) > 0 ? 1 : -1;
+    if (rec) rec.push({ portal: hi, u: HIT.u, v: HIT.v, sigma });
+    rem -= HIT.t;
+    discPoint(1 - hi, HIT.u, HIT.v, p);
+    mapDir(hi, d[0], d[1], d[2], d);
+    skip = 1 - hi; n++;
+  }
+  return n;
+}
+
+// Field at the point reached by moving from p along unit d by h, rotated back
+// into p's chart (so finite differences never straddle a seam).
+const _FP = [0, 0, 0], _FD = [0, 0, 0], _FREC = [];
+function fieldAlong(p, d, h, out) {
+  _FP[0] = p[0]; _FP[1] = p[1]; _FP[2] = p[2];
+  _FD[0] = d[0]; _FD[1] = d[1]; _FD[2] = d[2];
+  _FREC.length = 0;
+  moveAlong(_FP, _FD, h, _FREC);
+  const m = fieldAt(_FP[0], _FP[1], _FP[2], out);
+  for (let r = _FREC.length - 1; r >= 0; r--) mapDir(1 - _FREC[r].portal, out[0], out[1], out[2], out);
+  return m;
+}
+
+// Tidal (electric Weyl) tensor E_ij = ∂_i∂_jΦ = −∂_i g_j, by seam-aware central differences.
+function tidalTensor(p, h, E) {
+  const gp = [0, 0, 0], gm = [0, 0, 0], ax = [0, 0, 0], nax = [0, 0, 0];
+  for (let a = 0; a < 3; a++) {
+    ax[0] = ax[1] = ax[2] = 0; ax[a] = 1; nax[0] = nax[1] = nax[2] = 0; nax[a] = -1;
+    fieldAlong(p, ax, h, gp); fieldAlong(p, nax, h, gm);
+    for (let c = 0; c < 3; c++) E[3 * a + c] = -(gp[c] - gm[c]) / (2 * h);
+  }
+  for (let a = 0; a < 3; a++) for (let c = a + 1; c < 3; c++) { const m = 0.5 * (E[3 * a + c] + E[3 * c + a]); E[3 * a + c] = E[3 * c + a] = m; }
+  return E;
+}
+// Eigen-decomposition of a symmetric 3×3 (cyclic Jacobi). Returns {val:[3], vec:[[3]x3]} (vec[k] = k-th eigenvector).
+function eigSym3(E) {
+  const a = [[E[0], E[1], E[2]], [E[3], E[4], E[5]], [E[6], E[7], E[8]]], v = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  for (let sweep = 0; sweep < 12; sweep++) {
+    const off = a[0][1] ** 2 + a[0][2] ** 2 + a[1][2] ** 2;
+    if (off < 1e-22) break;
+    for (const [p, q] of [[0, 1], [0, 2], [1, 2]]) {
+      if (Math.abs(a[p][q]) < 1e-30) continue;
+      const th = 0.5 * Math.atan2(2 * a[p][q], a[q][q] - a[p][p]), c = Math.cos(th), s = Math.sin(th);
+      for (let k = 0; k < 3; k++) { const akp = a[k][p], akq = a[k][q]; a[k][p] = c * akp - s * akq; a[k][q] = s * akp + c * akq; }
+      for (let k = 0; k < 3; k++) { const apk = a[p][k], aqk = a[q][k]; a[p][k] = c * apk - s * aqk; a[q][k] = s * apk + c * aqk; }
+      for (let k = 0; k < 3; k++) { const vkp = v[k][p], vkq = v[k][q]; v[k][p] = c * vkp - s * vkq; v[k][q] = s * vkp + c * vkq; }
+    }
+  }
+  return { val: [a[0][0], a[1][1], a[2][2]], vec: [0, 1, 2].map(k => [v[0][k], v[1][k], v[2][k]]) };
+}
+
+// Tidal strain: Frobenius norm of the field gradient (the tidal tensor).
+const _G1 = [0, 0, 0], _G2 = [0, 0, 0], _AX = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+function tidalAt(p, h) {
+  let s = 0;
+  for (let a = 0; a < 3; a++) {
+    fieldAlong(p, _AX[a], h, _G1);
+    _T[0] = -_AX[a][0]; _T[1] = -_AX[a][1]; _T[2] = -_AX[a][2];
+    fieldAlong(p, _T.slice(), h, _G2);
+    for (let c = 0; c < 3; c++) { const g = (_G1[c] - _G2[c]) / (2 * h); s += g * g; }
+  }
+  return Math.sqrt(s);
+}
+
+
+// ---- Field-line tracing (RK2 on the manifold, adaptive step) ----
+// Lines run from the top of the box down to the ground sheet (or into a mass).
+const BOUNDS = { x: 7.6, yTop: 4.6, z: 5.2 };
+let CAPTURE_R = 0.35;
+const _G = [0, 0, 0], _GM = [0, 0, 0];
+function captured(p, r) {
+  for (const s of SOURCES) {
+    const dx = s.p[0] - p[0], dy = s.p[1] - p[1], dz = s.p[2] - p[2];
+    if (dx * dx + dy * dy + dz * dz < r * r * Math.max(0.3, Math.sqrt(s.m / 0.35))) return true;
+  }
+  return false;
+}
+function stepSize(p) {
+  let d = distToDiscs(p[0], p[1], p[2]);
+  for (const s of SOURCES) d = Math.min(d, Math.hypot(s.p[0] - p[0], s.p[1] - p[1], s.p[2] - p[2]) - 0.2);
+  return Math.min(0.22, Math.max(0.035, 0.3 * d));
+}
+
+// Field the lines follow: the total field g, or the disturbance g − g₀ (the total minus
+// the uniform ground field), which shows only what the tunnel and the masses add.
+// Through a mouth whose orientation differs from its partner's, the uniform part is
+// itself turned, so the disturbance is not continuous there; the total always is.
+const LINE_VIEW = { disturb: false };
+function lineField(x, y, z, out, phiOut) {
+  const m = fieldAt(x, y, z, out, phiOut);
+  if (!LINE_VIEW.disturb) return m;
+  out[1] += SOLVER.g0;
+  return Math.hypot(out[0], out[1], out[2]);
+}
+function traceHalf(seed, sign, maxLen) {
+  const pieces = [];
+  let m0 = lineField(seed[0], seed[1], seed[2], _G);
+  let cur = { kind: 0, pts: [seed[0], seed[1], seed[2]], mag: [m0] };
+  const p = seed.slice(), d = [0, 0, 0], dm = [0, 0, 0], pm = [0, 0, 0];
+  let crossings = 0, closed = false, cap = false, len = 0, ground = false;
+  const recM = [], rec = [], q = [0, 0, 0];
+  const maxStep = LINE_VIEW.disturb ? 450 : 900;
+  for (let step = 0; step < maxStep && len < maxLen; step++) {
+    const h = stepSize(p);
+    const m1 = lineField(p[0], p[1], p[2], _G);
+    if (m1 < (LINE_VIEW.disturb ? 4e-3 : 1e-6)) break;
+    d[0] = sign * _G[0] / m1; d[1] = sign * _G[1] / m1; d[2] = sign * _G[2] / m1;
+    pm[0] = p[0]; pm[1] = p[1]; pm[2] = p[2]; dm[0] = d[0]; dm[1] = d[1]; dm[2] = d[2];
+    recM.length = 0;
+    moveAlong(pm, dm, h * 0.5, recM);
+    const m2 = lineField(pm[0], pm[1], pm[2], _GM);
+    if (m2 < 1e-6) break;
+    for (let r = recM.length - 1; r >= 0; r--) mapDir(1 - recM[r].portal, _GM[0], _GM[1], _GM[2], _GM);
+    d[0] = sign * _GM[0] / m2; d[1] = sign * _GM[1] / m2; d[2] = sign * _GM[2] / m2;
+    rec.length = 0;
+    moveAlong(p, d, h, rec);
+    len += h;
+    for (const c of rec) {
+      discPoint(c.portal, c.u, c.v, q);
+      cur.pts.push(q[0], q[1], q[2]); cur.mag.push(m2);
+      pieces.push(cur);
+      pieces.push({ kind: 1, portal: c.portal, u: c.u, v: c.v, sigma: c.sigma, mag: m2 });
+      discPoint(1 - c.portal, c.u, c.v, q);
+      cur = { kind: 0, pts: [q[0], q[1], q[2]], mag: [m2] };
+      crossings++;
+    }
+    if (p[1] < SOLVER.groundY) { // clip onto the ground sheet
+      const t = (SOLVER.groundY - cur.pts[cur.pts.length - 2]) / (p[1] - cur.pts[cur.pts.length - 2]);
+      const L = cur.pts.length;
+      p[0] = cur.pts[L - 3] + (p[0] - cur.pts[L - 3]) * t; p[2] = cur.pts[L - 1] + (p[2] - cur.pts[L - 1]) * t; p[1] = SOLVER.groundY;
+      cur.pts.push(p[0], p[1], p[2]); cur.mag.push(m2); ground = true; break;
+    }
+    cur.pts.push(p[0], p[1], p[2]); cur.mag.push(m2);
+    if (Math.abs(p[0]) > BOUNDS.x || p[1] > BOUNDS.yTop || Math.abs(p[2]) > BOUNDS.z) break;
+    if (captured(p, CAPTURE_R)) { cap = true; break; }
+    if (crossings > 0 && len > 0.5) {
+      const ex = p[0] - seed[0], ey = p[1] - seed[1], ez = p[2] - seed[2];
+      if (ex * ex + ey * ey + ez * ez < 0.49 * h * h) {
+        cur.pts.push(seed[0], seed[1], seed[2]); cur.mag.push(m0);
+        closed = true; break;
+      }
+    }
+    if (crossings > 8) break;
+  }
+  pieces.push(cur);
+  return { pieces, closed, crossings, captured: cap, ground };
+}
+
+function reversePieces(pieces) {
+  const out = [];
+  for (let i = pieces.length - 1; i >= 0; i--) {
+    const pc = pieces[i];
+    if (pc.kind === 1) {
+      out.push({ kind: 1, portal: 1 - pc.portal, u: pc.u, v: pc.v, sigma: -pc.sigma, mag: pc.mag });
+    } else {
+      const pts = [], mag = [];
+      for (let j = pc.mag.length - 1; j >= 0; j--) {
+        pts.push(pc.pts[3 * j], pc.pts[3 * j + 1], pc.pts[3 * j + 2]); mag.push(pc.mag[j]);
+      }
+      out.push({ kind: 0, pts, mag });
+    }
+  }
+  return out;
+}
+
+// Full field line through seed, oriented along g. Returns {pieces, closed, crossings}.
+function traceLine(seed, maxLen) {
+  const f = traceHalf(seed, 1, maxLen);
+  if (f.closed) return f;
+  const b = traceHalf(seed, -1, maxLen);
+  const rb = reversePieces(b.pieces);
+  const last = rb[rb.length - 1], first = f.pieces[0];
+  const merged = { kind: 0, pts: last.pts.concat(first.pts.slice(3)), mag: last.mag.concat(first.mag.slice(1)) };
+  const pieces = rb.slice(0, -1).concat([merged], f.pieces.slice(1));
+  return { pieces, closed: false, crossings: f.crossings + b.crossings, captured: f.captured || b.captured, ground: f.ground || b.ground };
+}
+
+// Which throat handle a crossing travels through: [tube index, forward?]
+// Tube 0 joins A's +w face to B's −w face; tube 1 joins A's −w face to B's +w face.
+function throatRoute(portal, sigma) {
+  if (portal === 0) return sigma > 0 ? [0, true] : [1, true];
+  return sigma < 0 ? [0, false] : [1, false];
+}
+// ==SOLVER-END==
+
+// ======================= 2D FIELD SLICE =======================
+// Geometry: two horizontal discs on the y axis (A on top), the same gluing as the 3D
+// sim's vertical loop. The slice is the plane z = 0.
+const $ = (id) => document.getElementById(id);
+const VIEW = { x0: -4.3, x1: 4.3, y0: SOLVER.groundY, y1: 4.6 };
+let bodies = [];           // { p, v, m, trail, dead }
+let simT = 0, dripT = 0, crossings = 0;
+const hist = { t: [], Q: [], C: [] };
+
+function setupPorts() {
+  const sep = +$('sep').value;
+  for (let d = 0; d < 2; d++) Object.assign(PORT[d], { o: [0, d === 0 ? sep / 2 : -sep / 2, 0], ex: [1, 0, 0], ey: [0, 0, 1], n: [0, -1, 0] });
+  const [nr, nth] = $('res').value.split('x').map(Number);
+  SOLVER.nr = nr; SOLVER.nth = nth; SOLVER.geomKey = ''; SOLVER.extKey = ''; SOLVER.kappaKey = '';
+}
+function restart() {
+  setupPorts();
+  bodies = []; simT = 0; dripT = 0; crossings = 0;
+  hist.t.length = hist.Q.length = hist.C.length = 0;
+  SOLVER.Qblk = 0; SOLVER.Qinit = 0; SOLVER.Qbal = 0;
+  SOLVER.balanceFrac = +$('q0').value; SOLVER.balance = true;
+  SOLVER.Qself = () => SOLVER.Qblk;
+  refreshSources(); solveSeam();
+  fieldDirty = true;
+}
+function preset(f) { $('q0').value = f; $('q0v').textContent = f; restart(); }
+
+function refreshSources() {
+  SOURCES = bodies.filter(b => !b.dead && b.m > 0).map(b => ({ p: b.p, m: b.m, self: true }));
+}
+function addBody(x, y, vy) {
+  if (bodies.length > 40) bodies.shift();
+  bodies.push({ p: [x, y, 0], v: [0, vy, 0], m: +$('mass').value, trail: [], dead: false });
+  refreshSources(); solveSeam(); fieldDirty = true;
+}
+
+// Acceleration of body k: the solved field without any body's own direct pull, plus
+// the direct pull of the other bodies. The seam's response to every body (its image
+// through the tunnel) is included.
+function accel(k, out) {
+  const b = bodies[k];
+  fieldAt(b.p[0], b.p[1], b.p[2], out, null, true);
+  const s2 = SOLVER.soft * SOLVER.soft;
+  for (let l = 0; l < bodies.length; l++) {
+    const o = bodies[l];
+    if (l === k || o.dead || !(o.m > 0)) continue;
+    const dx = b.p[0] - o.p[0], dy = b.p[1] - o.p[1], dz = b.p[2] - o.p[2], r2 = dx * dx + dy * dy + dz * dz + s2, f = o.m / (r2 * Math.sqrt(r2));
+    out[0] -= f * dx; out[1] -= f * dy; out[2] -= f * dz;
+  }
+  return out;
+}
+
+function step(dt) {
+  const nSub = Math.max(1, Math.ceil(dt / 0.004)), h = dt / nSub, a = [0, 0, 0], rec = [];
+  for (let s = 0; s < nSub; s++) {
+    const live = bodies.filter(b => !b.dead);
+    if (!live.length) { simT += h; continue; }
+    solveSeam();
+    const acc = bodies.map((b, k) => b.dead ? null : accel(k, [0, 0, 0]));
+    bodies.forEach((b, k) => {
+      if (b.dead) return;
+      for (let c = 0; c < 3; c++) b.v[c] += acc[k][c] * h;
+      const sp = Math.hypot(...b.v);
+      if (sp > 1e-9) {
+        rec.length = 0;
+        const d = b.v.map(x => x / sp);
+        moveAlong(b.p, d, sp * h, rec);
+        for (const c of rec) {
+          mapDir(c.portal, b.v[0], b.v[1], b.v[2], b.v);
+          if (b.m > 0) SOLVER.Qblk += (c.portal === 0 ? 1 : -1) * b.m; // Gauss: the flux it carried stays threading the tunnel
+          crossings++; b.trail.push(null);
+        }
+      }
+      if (b.p[1] < SOLVER.groundY + 0.05 || Math.abs(b.p[0]) > 6 || b.p[1] > 8) b.dead = true;
+    });
+    if (bodies.some(b => b.dead)) { bodies = bodies.filter(b => !b.dead); refreshSources(); }
+    simT += h;
+  }
+  bodies.forEach(b => { b.trail.push([b.p[0], b.p[1]]); if (b.trail.length > 160) b.trail.shift(); });
+}
+
+// ---------- drawing ----------
+const cv = $('field'), cx = cv.getContext('2d');
+let W = 0, H = 0, S = 1, fieldDirty = true;
+const heatC = document.createElement('canvas'), heatX = heatC.getContext('2d');
+const HW = 72, HH = Math.round(HW * (VIEW.y1 - VIEW.y0) / (VIEW.x1 - VIEW.x0));
+heatC.width = HW; heatC.height = HH;
+function resize() {
+  const view = $('view').getBoundingClientRect();
+  const aspect = (VIEW.x1 - VIEW.x0) / (VIEW.y1 - VIEW.y0);
+  const narrow = window.innerWidth < 820, availH = narrow ? Math.min(window.innerHeight * 0.8, 900) : view.height - 30;
+  H = Math.floor(Math.min(availH, (view.width - 20) / aspect)); W = Math.floor(H * aspect);
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  S = W / (VIEW.x1 - VIEW.x0);
+}
+const sx = (x) => (x - VIEW.x0) * S, sy = (y) => (VIEW.y1 - y) * S;
+const ux = (px) => VIEW.x0 + px / S, uy = (py) => VIEW.y1 - py / S;
+
+function fieldHere(x, y, out) {
+  const m = fieldAt(x, y, 0, out);
+  if ($('kind').value === 'disturb') { out[1] += SOLVER.g0; return Math.hypot(out[0], out[1], out[2]); }
+  return m;
+}
+// strength → 0..1 on a log scale (total: around g₀; disturbance: down to 1e-3)
+function strengthT(m) {
+  return $('kind').value === 'disturb' ? Math.min(1, Math.max(0, (Math.log10(Math.max(m, 1e-3)) + 2.6) / 2.6))
+                                       : Math.min(1, Math.max(0, (Math.log10(Math.max(m, 1e-3)) + 2.2) / 2.5));
+}
+function renderHeat() {
+  const img = heatX.createImageData(HW, HH), g = [0, 0, 0];
+  for (let j = 0; j < HH; j++) for (let i = 0; i < HW; i++) {
+    const x = VIEW.x0 + (i + 0.5) / HW * (VIEW.x1 - VIEW.x0), y = VIEW.y1 - (j + 0.5) / HH * (VIEW.y1 - VIEW.y0);
+    const t = strengthT(fieldHere(x, y, g)), k = 4 * (j * HW + i);
+    // dark where the field cancels, warm amber where it is strong
+    img.data[k] = 8 + 120 * t * t; img.data[k + 1] = 7 + 62 * t * t * t; img.data[k + 2] = 9 + 14 * t; img.data[k + 3] = 255;
+  }
+  heatX.putImageData(img, 0, 0);
+}
+function drawArrows() {
+  const step = +$('grid').value, g = [0, 0, 0];
+  for (let y = VIEW.y1 - step / 2; y > VIEW.y0; y -= step) for (let x = VIEW.x0 + step / 2; x < VIEW.x1; x += step) {
+    const m = fieldHere(x, y, g);
+    const inpl = Math.hypot(g[0], g[1]);
+    if (m < 1e-5 || inpl < 1e-9) continue;
+    const t = strengthT(m), L = 0.42 * step * S, dx = g[0] / inpl, dy = -g[1] / inpl;
+    const px = sx(x), py = sy(y), hx = px + dx * L / 2, hy = py + dy * L / 2;
+    cx.strokeStyle = cx.fillStyle = `rgba(251, 191, 120, ${0.18 + 0.82 * t})`;
+    cx.lineWidth = 1.3;
+    cx.beginPath(); cx.moveTo(px - dx * L / 2, py - dy * L / 2); cx.lineTo(hx, hy); cx.stroke();
+    cx.beginPath(); cx.moveTo(hx, hy);
+    cx.lineTo(hx - dx * 6 - dy * 3.2, hy - dy * 6 + dx * 3.2); cx.lineTo(hx - dx * 6 + dy * 3.2, hy - dy * 6 - dx * 3.2); cx.closePath(); cx.fill();
+  }
+}
+function drawMouths() {
+  const cols = ['#38bdf8', '#fb923c']; // A blue, B orange, as in the 3D sim
+  for (let d = 0; d < 2; d++) {
+    const y = PORT[d].o[1], r = R_PORTAL;
+    cx.strokeStyle = cols[d]; cx.lineWidth = 6; cx.globalAlpha = 0.85;
+    cx.beginPath(); cx.moveTo(sx(-r), sy(y)); cx.lineTo(sx(r), sy(y)); cx.stroke();
+    cx.globalAlpha = 1; cx.lineWidth = 3; cx.strokeStyle = '#f8fafc';
+    for (const s of [-1, 1]) { cx.beginPath(); cx.arc(sx(s * r), sy(y), 8, 0, 2 * Math.PI); cx.stroke(); }
+    const q = d === 0 ? SOLVER.Q : -SOLVER.Q;
+    const lbl = (d === 0 ? 'A' : 'B') + (Math.abs(q) < 1e-3 ? ' · neutral' : q > 0 ? ` · +${q.toFixed(2)} (pulls)` : ` · ${q.toFixed(2)} (pushes)`);
+    cx.fillStyle = cols[d]; cx.font = '12px system-ui'; cx.fillText(lbl, sx(r) + 14, sy(y) + 4);
+  }
+  // ground sheet
+  cx.fillStyle = '#334155'; cx.fillRect(0, sy(SOLVER.groundY) - 3, W, 3);
+}
+function drawBodies() {
+  for (const b of bodies) {
+    if ($('trails').checked) {
+      cx.strokeStyle = 'rgba(163,230,53,0.45)'; cx.lineWidth = 2; cx.beginPath();
+      let pen = false;
+      for (const p of b.trail) { if (!p) { pen = false; continue; } if (!pen) { cx.moveTo(sx(p[0]), sy(p[1])); pen = true; } else cx.lineTo(sx(p[0]), sy(p[1])); }
+      cx.stroke();
+    }
+    const r = b.m > 0 ? 6 + 6 * Math.cbrt(b.m) : 5;
+    cx.fillStyle = b.m > 0 ? '#a3e635' : '#e2e8f0';
+    cx.beginPath(); cx.arc(sx(b.p[0]), sy(b.p[1]), r, 0, 2 * Math.PI); cx.fill();
+  }
+}
+function drawChart() {
+  const c = $('chart'), dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+  if (c.width !== w * dpr) { c.width = w * dpr; c.height = h * dpr; }
+  const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h);
+  if (hist.t.length < 2) return;
+  const t0 = hist.t[0], t1 = Math.max(hist.t[hist.t.length - 1], t0 + 1);
+  let lo = 0, hi = 0; for (const a of [hist.Q, hist.C]) for (const v of a) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+  if (hi - lo < 1) { hi += 0.5; lo -= 0.5; }
+  const X = (t) => 4 + (t - t0) / (t1 - t0) * (w - 8), Y = (v) => h - 4 - (v - lo) / (hi - lo) * (h - 8);
+  x.strokeStyle = '#334155'; x.beginPath(); x.moveTo(0, Y(0)); x.lineTo(w, Y(0)); x.stroke();
+  for (const [arr, col] of [[hist.Q, '#fbbf24'], [hist.C, '#38bdf8']]) {
+    x.strokeStyle = col; x.lineWidth = 1.6; x.beginPath();
+    arr.forEach((v, i) => i ? x.lineTo(X(hist.t[i]), Y(v)) : x.moveTo(X(hist.t[i]), Y(v))); x.stroke();
+  }
+  x.fillStyle = '#64748b'; x.font = '10px system-ui'; x.fillText(hi.toFixed(1), 4, 11); x.fillText(lo.toFixed(1), 4, h - 6);
+}
+function readout() {
+  const sep = PORT[0].o[1] - PORT[1].o[1], naive = SOLVER.g0 * sep;
+  const clocks = Math.abs(SOLVER.C) < 0.05 ? '<span class="good">clocks match (C ≈ 0)</span>' : `faces' clocks differ in rate by C/c²`;
+  $('readout').innerHTML =
+    `<div><span class="k">Flux through the tunnel Q:</span> ${SOLVER.Q.toFixed(3)} <span class="k">(started at ${SOLVER.Qinit.toFixed(3)}; balanced = ${SOLVER.Qbal.toFixed(3)})</span></div>` +
+    `<div><span class="k">Potential jump C:</span> ${SOLVER.C.toFixed(3)} <span class="k">(neutral value g₀Δh = ${naive.toFixed(2)})</span> · ${clocks}</div>` +
+    `<div><span class="k">Energy a body gains per lap:</span> m × ${SOLVER.C.toFixed(3)} ${SOLVER.C > 0.05 ? '(falling laps speed up)' : SOLVER.C < -0.05 ? '(falling laps slow down)' : '(none)'}</div>` +
+    `<div><span class="k">Bodies:</span> ${bodies.length} · crossings so far ${crossings} · t = ${simT.toFixed(1)} s</div>` +
+    `<div><span class="k">Outside gravity bent by the mouths:</span> ${Math.abs(SOLVER.Q) < 1e-3 ? '<span class="good">no (neutral)</span>' : `<span class="bad">yes: pull |Q|/r² = ${(Math.abs(SOLVER.Q) / SOLVER.g0).toFixed(2)} g₀ at 1 m</span>`}</div>`;
+}
+
+let last = performance.now(), frame = 0;
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; frame++;
+  if (!$('pause').checked) {
+    const d = dt * +$('speed').value;
+    if ($('drip').checked) { dripT += d; if (dripT > 2) { dripT = 0; addBody(0.25 + 0.2 * (Math.random() - 0.5), 0.6, 0); } }
+    const Qb = SOLVER.Q;
+    step(d);
+    if (Math.abs(SOLVER.Q - Qb) > 1e-9 || bodies.some(b => b.m > 0)) fieldDirty = true;
+    if (frame % 6 === 0) { hist.t.push(simT); hist.Q.push(SOLVER.Q); hist.C.push(SOLVER.C); if (hist.t.length > 600) { hist.t.shift(); hist.Q.shift(); hist.C.shift(); } }
+  }
+  if (!bodies.length) solveSeam();
+  cx.clearRect(0, 0, W, H);
+  if ($('heat').checked) {
+    if (fieldDirty && frame % 4 === 0) { renderHeat(); fieldDirty = false; }
+    cx.imageSmoothingEnabled = true; cx.drawImage(heatC, 0, 0, W, H);
+  }
+  drawArrows(); drawMouths(); drawBodies();
+  if (frame % 5 === 0) { readout(); drawChart(); }
+  requestAnimationFrame(loop);
+}
+
+// ---------- controls ----------
+for (const [id, out] of [['q0', 'q0v'], ['sep', 'sepv'], ['mass', 'massv'], ['speed', 'speedv']]) $(id).addEventListener('input', () => { $(out).textContent = $(id).value; });
+$('q0').addEventListener('change', restart); $('sep').addEventListener('change', restart); $('res').addEventListener('change', restart);
+$('kind').addEventListener('change', () => { fieldDirty = true; });
+cv.addEventListener('click', (e) => {
+  const r = cv.getBoundingClientRect(), x = ux(e.clientX - r.left), y = uy(e.clientY - r.top);
+  addBody(x, y, e.shiftKey ? 3 : 0);
+});
+window.addEventListener('resize', () => { resize(); fieldDirty = true; });
+resize(); restart(); renderHeat();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
